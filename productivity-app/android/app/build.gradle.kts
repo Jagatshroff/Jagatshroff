@@ -15,8 +15,12 @@ plugins {
 fun config(name: String, env: String, default: String): String =
     (findProperty(name) as String?) ?: System.getenv(env) ?: default
 
-val apiBaseUrl = config("groundwork.apiBaseUrl", "GROUNDWORK_API_BASE_URL", "http://10.0.2.2:8080/")
-val clerkPublishableKey = config("groundwork.clerkPublishableKey", "GROUNDWORK_CLERK_PUBLISHABLE_KEY", "")
+val apiBaseUrl = config("ascend.apiBaseUrl", "ASCEND_API_BASE_URL", "http://10.0.2.2:8080/")
+val clerkPublishableKey = config("ascend.clerkPublishableKey", "ASCEND_CLERK_PUBLISHABLE_KEY", "")
+
+// Publishable key of the Ascend Clerk *development* instance. Debug builds use it
+// unless another key is given; release builds must set their own (production) key.
+val clerkDevPublishableKey = "pk_test_ZnJlZS1kcmFnb24tNjg1Ny5jbGVyay5hY2NvdW50cy5kZXYk"
 
 val signing = Properties().apply {
     val file = rootProject.file("keystore.properties")
@@ -24,13 +28,13 @@ val signing = Properties().apply {
 }
 
 android {
-    namespace = "app.groundwork"
+    namespace = "app.ascend"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "app.groundwork"
+        applicationId = "app.ascend"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -54,6 +58,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            buildConfigField("String", "CLERK_PUBLISHABLE_KEY", "\"${clerkPublishableKey.ifEmpty { clerkDevPublishableKey }}\"")
         }
         release {
             isMinifyEnabled = true
@@ -76,9 +81,9 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { test ->
-            // ./gradlew testDebugUnitTest -Pgroundwork.screenshots writes PNGs to app/build/screenshots.
-            if (project.hasProperty("groundwork.screenshots")) {
-                test.systemProperty("groundwork.screenshots", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
+            // ./gradlew testDebugUnitTest -Pascend.screenshots writes PNGs to app/build/screenshots.
+            if (project.hasProperty("ascend.screenshots")) {
+                test.systemProperty("ascend.screenshots", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
             }
         }
     }
@@ -143,3 +148,19 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
 }
+
+// A release that can't reach its API or sign anyone in is worse than no build: stop early and say why.
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    // Copied into locals so the configuration cache doesn't capture the build script.
+    val releaseApiBaseUrl = apiBaseUrl
+    val releaseClerkKey = clerkPublishableKey
+    doFirst {
+        if (!releaseApiBaseUrl.startsWith("https://")) {
+            throw GradleException("Release builds need an HTTPS API: set ascend.apiBaseUrl or ASCEND_API_BASE_URL (now: $releaseApiBaseUrl).")
+        }
+        if (releaseClerkKey.isEmpty()) {
+            throw GradleException("Release builds need a Clerk publishable key: set ascend.clerkPublishableKey or ASCEND_CLERK_PUBLISHABLE_KEY.")
+        }
+    }
+}
+

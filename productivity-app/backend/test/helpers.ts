@@ -48,7 +48,12 @@ export interface TestContext {
 }
 
 export async function createTestApp(
-  overrides: { config?: Partial<Record<keyof AppConfig, string>>; planAi?: PlanAi | null; identity?: IdentityAdmin | null } = {},
+  overrides: {
+    config?: Partial<Record<keyof AppConfig, string>>;
+    planAi?: PlanAi | null;
+    identity?: IdentityAdmin | null;
+    logStream?: NodeJS.WritableStream;
+  } = {},
 ): Promise<TestContext> {
   const config = loadConfig({
     NODE_ENV: "test",
@@ -77,6 +82,7 @@ export async function createTestApp(
     planAi: overrides.planAi ?? null,
     identity: overrides.identity === undefined ? { deleteUser: async () => undefined } : overrides.identity,
     now: () => clock.now,
+    ...(overrides.logStream ? { logStream: overrides.logStream } : {}),
   };
   const app = await buildApp(deps);
   await app.ready();

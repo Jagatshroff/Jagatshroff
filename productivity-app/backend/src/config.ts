@@ -39,6 +39,13 @@ const EnvSchema = z.object({
     .string()
     .refine((value) => Buffer.from(value, "base64").length === 32, "must be 32 bytes, base64-encoded"),
 
+  // Server-side pepper for hashing redemption codes (base64, 32+ bytes). Without
+  // it, code redemption is switched off (503); it never grants access by default.
+  REDEMPTION_CODE_PEPPER: z
+    .string()
+    .optional()
+    .refine((value) => value === undefined || Buffer.from(value, "base64").length >= 32, "must be at least 32 bytes, base64-encoded"),
+
   // AI. When ANTHROPIC_API_KEY is unset the rules-based planner is used.
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MODEL: z.string().default("claude-opus-5-5"),

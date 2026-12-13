@@ -1,6 +1,6 @@
 # Authentication
 
-Clerk handles every credential. Groundwork stores only the Clerk user id.
+Clerk handles every credential. Ascend stores only the Clerk user id.
 
 ## How a request is authenticated
 
@@ -14,10 +14,16 @@ Supported flows in the app: email + password sign-up with email code verificatio
 ## Setting up Clerk
 
 1. Create a Clerk application (Dashboard). Enable **Email** as an identifier, **Password** and **Email verification code**.
-2. Under **Native applications**, enable the **Native API** and register the Android app: package `app.groundwork` (and `app.groundwork.debug` for debug builds) with the SHA-256 fingerprints of your signing keys (`./gradlew signingReport`).
-3. Copy the **publishable key** (`pk_…`) into the Android build: `-Pgroundwork.clerkPublishableKey=pk_…` or the `GROUNDWORK_CLERK_PUBLISHABLE_KEY` environment variable. It is public by design.
+2. Under **Native applications**, enable the **Native API** and register the Android app: package `app.ascend` (and `app.ascend.debug` for debug builds) with the SHA-256 fingerprints of your signing keys (`./gradlew signingReport`).
+3. Copy the **publishable key** (`pk_…`) into the Android build: `-Pascend.clerkPublishableKey=pk_…` or the `ASCEND_CLERK_PUBLISHABLE_KEY` environment variable. It is public by design.
 4. Copy the **secret key** (`sk_…`) into the API's environment as `CLERK_SECRET_KEY` (or set `CLERK_JWT_KEY` to the PEM public key for networkless verification). Never put it in the app or in Git.
 5. Optional: add a webhook endpoint `https://your-api/webhooks/clerk` for `user.deleted` and put its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET`, so deleting a user in Clerk also deletes their data.
+
+### The Ascend development instance
+
+The Ascend application's development instance (`free-dragon-6857.clerk.accounts.dev`) is set up: email code and password sign-up (Clerk requires passwords of at least 15 characters there), the Native API on, and `app.ascend` and `app.ascend.debug` registered under Native applications (without fingerprints yet: add the SHA-256 of your debug and upload keys). Its publishable key is built into debug builds by default, so a debug APK can sign in to it. Release builds still need the key passed explicitly, and a production instance before launch.
+
+The API still needs that instance's secret key in `CLERK_SECRET_KEY` (Dashboard → API keys, or `clerk env pull` after `clerk auth login`). It isn't in the repository.
 
 A build without a publishable key shows a "sign-in isn't set up" screen instead of a broken form.
 

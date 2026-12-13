@@ -1,8 +1,7 @@
-# Groundwork
+# Ascend
 
 A native Android app for planning realistic days, keeping routines and habits, focusing without distraction, and changing unwanted habits privately. It has a Node.js API backed by PostgreSQL, and uses Clerk for sign-in.
 
-"Groundwork" is a working name.
 
 | Part | Where | Stack |
 | --- | --- | --- |
@@ -23,6 +22,8 @@ A native Android app for planning realistic days, keeping routines and habits, f
 - Screen-time view (on-device only), attention exercises, optional challenges, weekly/monthly reports with charts and rule-based insights labelled with their confidence.
 - Break the Cycle: private urge/lapse logging with delay and breathing tools; free text is encrypted; excluded from every shared or aggregate feature; one-tap delete.
 - Settings: theme, reminders, leaderboard visibility, data export (JSON), account deletion.
+- Premium status from the server, and a one-time founder code that gives lifetime Premium, redeemed atomically on the API. See [PREMIUM](docs/PREMIUM.md).
+- Design: black, white and one orange accent, after Apple's interface principles, with a seven-day streak strip that gives each day its own shade.
 
 What is not built yet is listed in [PRODUCT_SPECIFICATION](docs/PRODUCT_SPECIFICATION.md#not-yet-built).
 
@@ -41,7 +42,7 @@ POSTGRES_PASSWORD=choose-one APP_API_PASSWORD=choose-another docker compose up -
 Android (needs JDK 21 and the Android SDK with platform 37.2):
 
 ```bash
-cd android && ./gradlew :app:assembleDebug -Pgroundwork.clerkPublishableKey=pk_test_your_key
+cd android && ./gradlew :app:assembleDebug -Pascend.clerkPublishableKey=pk_test_your_key
 ```
 
 The debug build talks to `http://10.0.2.2:8080/` (the emulator's view of your computer). Clerk setup is in [AUTHENTICATION](docs/AUTHENTICATION.md).
@@ -50,6 +51,7 @@ The debug build talks to `http://10.0.2.2:8080/` (the emulator's view of your co
 
 - [ARCHITECTURE](docs/ARCHITECTURE.md): how the pieces fit, decisions and risks
 - [PRODUCT_SPECIFICATION](docs/PRODUCT_SPECIFICATION.md): features, rules and what's not built
+- [PREMIUM](docs/PREMIUM.md): entitlements, the founder code, provisioning and the redeem API
 - [DATABASE_SCHEMA](docs/DATABASE_SCHEMA.md)
 - [API_DOCUMENTATION](docs/API_DOCUMENTATION.md)
 - [AUTHENTICATION](docs/AUTHENTICATION.md)

@@ -54,4 +54,10 @@ PostgreSQL 16. Migrations live in `database/migrations` and are applied in order
 - **idempotency_keys**: stored response per `(user_id, key)` for retried writes.
 - **ai_usage**: requests and tokens per user per day, for caps.
 
+### Premium
+- **premium_entitlements**: `type` (`google_play_monthly | google_play_yearly | founder_lifetime`), `source` (`google_play | founder_code`), `status` (`active | expired | revoked`), `expires_at` (null only for founder lifetime), `redemption_code_id` (unique), `play_product_id`, `play_purchase_token_hash` (unique). At most one founder row per user. RLS: a user can read only their own rows; the API role can't write here at all. A trigger rejects changes to founder rows unless the transaction sets `ascend.founder_admin = on`.
+- **redemption_codes**: `code_hash` (32-byte HMAC, unique), `status` (`available | redeemed | revoked`), who redeemed it and when. A partial unique index allows only one non-revoked founder code. The API role has no access.
+- **premium_audit_events**: provisioned, redeem attempts (with outcome), revocations. The API role has no access.
+- **redeem_founder_code(bytea)**: `SECURITY DEFINER` function, the only way the API role can redeem. See [PREMIUM](PREMIUM.md).
+
 Reports are computed when requested; no report snapshots are stored.

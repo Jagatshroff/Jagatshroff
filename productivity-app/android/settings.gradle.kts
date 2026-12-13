@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Groundwork"
+rootProject.name = "Ascend"
 include(":app")

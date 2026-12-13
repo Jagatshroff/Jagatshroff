@@ -3,6 +3,7 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
+import { premiumRoutes } from "./premium/routes.ts";
 import { accountRoutes, clerkWebhookRoutes } from "./account/routes.ts";
 import { behaviourRoutes } from "./behaviour/routes.ts";
 import { challengeRoutes } from "./challenges/routes.ts";
@@ -26,6 +27,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         ? false
         : {
             level: deps.config.LOG_LEVEL,
+            ...(deps.logStream ? { stream: deps.logStream } : {}),
             // Request logs carry method, path and status only: never bodies, tokens or
             // query strings (a task search term is personal).
             redact: ["req.headers.authorization", "req.headers.cookie"],
@@ -83,6 +85,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     leaderboardRoutes(api, deps);
     reportRoutes(api, deps);
     accountRoutes(api, deps);
+    premiumRoutes(api, deps);
   });
 
   return app;

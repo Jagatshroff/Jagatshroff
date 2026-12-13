@@ -11,5 +11,13 @@ BEGIN
         REVOKE ALL ON schema_migrations FROM app_api;
         GRANT SELECT ON leaderboard_public TO app_api;
         GRANT EXECUTE ON FUNCTION app_current_user_id() TO app_api;
+        -- Premium (0004). This file is re-run after every migration, so these run
+        -- once the tables exist: codes and audit are invisible to the API role,
+        -- entitlements are read-only, and redemption goes through one function.
+        IF to_regclass('public.redemption_codes') IS NOT NULL THEN
+            REVOKE ALL ON redemption_codes, premium_audit_events FROM app_api;
+            REVOKE INSERT, UPDATE, DELETE ON premium_entitlements FROM app_api;
+            GRANT EXECUTE ON FUNCTION redeem_founder_code(bytea) TO app_api;
+        END IF;
     END IF;
 END $$;

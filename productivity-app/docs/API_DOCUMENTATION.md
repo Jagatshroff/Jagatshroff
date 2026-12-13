@@ -68,6 +68,12 @@ Base URL: your deployment, e.g. `https://api.example.com`. All endpoints except 
 ### Break the Cycle
 `GET/POST /v1/behaviour/goals`, `PATCH/DELETE /v1/behaviour/goals/:id`, `POST /v1/behaviour/goals/:id/triggers`, `DELETE /v1/behaviour/triggers/:id`, `GET/POST /v1/behaviour/goals/:id/logs`, `DELETE /v1/behaviour/logs/:id`, `GET /v1/behaviour/goals/:id/insights?days`, `DELETE /v1/behaviour` (deletes all of it).
 
+### Premium
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/v1/premium/entitlement` | `{hasPremium, entitlementType, source, expiresAt, checkedAt}`; no-store |
+| POST | `/v1/premium/redeem` | `{code}`; 5 per 15 min; one generic 422 for any unusable code; 409 if already lifetime; 429 after 10 failures in 24 h; 503 if not configured. Details in [PREMIUM](PREMIUM.md) |
+
 ### Social and reports
 | Method | Path | Notes |
 | --- | --- | --- |

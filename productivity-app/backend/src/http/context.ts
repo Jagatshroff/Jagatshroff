@@ -18,6 +18,8 @@ export interface AppDeps {
   /** Deletes the user at the identity provider (Clerk). Null when no secret key is configured. */
   identity: IdentityAdmin | null;
   now: () => Date;
+  /** Where request logs go; stdout when unset. Tests use it to check what gets logged. */
+  logStream?: NodeJS.WritableStream;
 }
 
 export interface IdentityAdmin {

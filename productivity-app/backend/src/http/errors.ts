@@ -10,6 +10,7 @@ export type ErrorCode =
   | "rate_limited"
   | "unprocessable"
   | "ai_unavailable"
+  | "service_unavailable"
   | "internal";
 
 const STATUS: Record<ErrorCode, number> = {
@@ -21,6 +22,7 @@ const STATUS: Record<ErrorCode, number> = {
   rate_limited: 429,
   unprocessable: 422,
   ai_unavailable: 503,
+  service_unavailable: 503,
   internal: 500,
 };
 

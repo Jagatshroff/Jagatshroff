@@ -31,36 +31,41 @@ For many users, put a connection pooler (PgBouncer in transaction mode) in front
 Build and push the image:
 
 ```bash
-docker build -f backend/Dockerfile -t registry.example.com/groundwork-api:$(git rev-parse --short HEAD) .
+docker build -f backend/Dockerfile -t registry.example.com/ascend-api:$(git rev-parse --short HEAD) .
 ```
 
-Environment (all from the secret manager; names in `backend/.env.example`): `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_OWNER_URL`, `CLERK_SECRET_KEY` or `CLERK_JWT_KEY`, `CLERK_ISSUER`, `CLERK_WEBHOOK_SIGNING_SECRET`, `FIELD_ENCRYPTION_KEY`, optional `ANTHROPIC_API_KEY`, `TRUST_PROXY=true` behind a load balancer, and `CORS_ORIGINS` only if a browser client is added.
+Environment (all from the secret manager; names in `backend/.env.example`): `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_OWNER_URL`, `CLERK_SECRET_KEY` or `CLERK_JWT_KEY`, `CLERK_ISSUER`, `CLERK_WEBHOOK_SIGNING_SECRET`, `FIELD_ENCRYPTION_KEY`, `REDEMPTION_CODE_PEPPER`, optional `ANTHROPIC_API_KEY`, `TRUST_PROXY=true` behind a load balancer, and `CORS_ORIGINS` only if a browser client is added.
 
 - Health check: `GET /health` (checks the database).
 - Logs are JSON on stdout. They contain no bodies, tokens or query strings.
 - Set `MIGRATE_ON_START=false` in production and run migrations as a release step, so several replicas don't race.
 - `FIELD_ENCRYPTION_KEY` must stay the same across replicas and releases; losing it makes Break the Cycle text unreadable.
+- `REDEMPTION_CODE_PEPPER` must also never change once the founder code exists. Provision the code once after the first migration: `npm run founder-code -- provision --out <file>` (see [PREMIUM](PREMIUM.md)).
 
 ## Clerk
 
-Use a production instance. Register `app.groundwork` with the release signing certificate's SHA-256 under Native applications, and add the webhook endpoint `https://<api>/webhooks/clerk` for `user.deleted`. Details in [AUTHENTICATION](AUTHENTICATION.md).
+Use a production instance. Register `app.ascend` with the release signing certificate's SHA-256 under Native applications, and add the webhook endpoint `https://<api>/webhooks/clerk` for `user.deleted`. Details in [AUTHENTICATION](AUTHENTICATION.md).
 
 ## Android release
 
 ```bash
 cd android
-GROUNDWORK_API_BASE_URL=https://api.example.com/ \
-GROUNDWORK_CLERK_PUBLISHABLE_KEY=pk_live_... \
+ASCEND_API_BASE_URL=https://api.example.com/ \
+ASCEND_CLERK_PUBLISHABLE_KEY=pk_live_... \
 ./gradlew :app:bundleRelease
 ```
 
-Signing isn't configured in Gradle on purpose. Sign the bundle in CI with the keystore from a secret store, or use Play App Signing. Release builds allow HTTPS only.
+Release builds allow HTTPS only. To sign locally, create `android/keystore.properties` (ignored by Git) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`; without it the release APK and AAB are built unsigned, ready for signing in CI with the keystore from a secret store. Use Play App Signing with an upload key.
+
+```bash
+./gradlew :app:assembleRelease :app:bundleRelease   # app/build/outputs/apk/release, app/build/outputs/bundle/release
+```
 
 Before publishing, fill in Play's declarations: the foreground service type (`specialUse`, explained as a focus timer the person starts), Usage Access (used only to pause apps the person chose and to show their own screen time on the phone), and the Data safety form (account data via Clerk; tasks, habits and private notes stored on the API; nothing sold or shared).
 
 ## Checklist for a release
 
-1. `npm run typecheck && npm test` in `backend`; `./gradlew :app:testDebugUnitTest :app:lintDebug` in `android`.
-2. Backup, then migrations.
+1. `npm run typecheck && npm test` in `backend` (needs a test database); `./gradlew :app:testDebugUnitTest :app:lintDebug` in `android`.
+2. Backup, then migrations. On the first release, provision the founder code.
 3. Deploy the API; watch error rates and `/health`.
 4. Roll the Android build out in stages on Play.

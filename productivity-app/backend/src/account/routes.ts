@@ -77,6 +77,12 @@ export function accountRoutes(app: FastifyInstance, deps: AppDeps) {
         const rows = await client.query(`SELECT * FROM ${table} WHERE user_id = $1`, [auth.userId]);
         out[table] = rows.rows;
       }
+      // Premium: what the account has, without internal code ids or purchase tokens.
+      const premium = await client.query(
+        "SELECT type, source, status, expires_at, created_at FROM premium_entitlements WHERE user_id = $1",
+        [auth.userId],
+      );
+      out.premium_entitlements = premium.rows;
       const decrypt = (value: Buffer | null) => (value ? deps.cipher.decrypt(value, auth.userId) : null);
       const goals = await client.query<{ id: string; label_ciphertext: Buffer; approach: string; daily_limit: number | null; started_on: string; status: string }>(
         "SELECT * FROM behaviour_goals WHERE user_id = $1",
@@ -89,7 +95,7 @@ export function accountRoutes(app: FastifyInstance, deps: AppDeps) {
       out.behaviour_logs = logs.rows.map(({ note_ciphertext, ...rest }) => ({ ...rest, note: decrypt(note_ciphertext) }));
       return out;
     });
-    reply.header("content-disposition", 'attachment; filename="groundwork-export.json"');
+    reply.header("content-disposition", 'attachment; filename="ascend-export.json"');
     reply.header("cache-control", "no-store");
     return { exportedAt: deps.now().toISOString(), data };
   });

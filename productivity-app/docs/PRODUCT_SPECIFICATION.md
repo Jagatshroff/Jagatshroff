@@ -1,6 +1,6 @@
 # Product specification
 
-Groundwork (working name) helps a person plan days they can actually keep, show up for routines and habits, focus without their phone pulling them away, and change habits they want to break, privately.
+Ascend helps a person plan days they can actually keep, show up for routines and habits, focus without their phone pulling them away, and change habits they want to break, privately.
 
 **Who it's for:** students and working adults who already know what they want to do and keep losing the day to drift and distraction.
 
@@ -31,7 +31,7 @@ Create, edit, duplicate, delete, reschedule ("move to…"), complete, undo, skip
 Morning/evening style routines with ordered timed activities. Log each activity done or skipped per day; add, edit, reorder, delete; completion rate over recent days.
 
 ### 7. Habits
-Types: yes/no, count (e.g. 8 glasses), duration (e.g. 20 minutes). Frequency: daily, chosen weekdays, or N times a week. Log done, partial or skipped for today and up to 30 days back. Day states distinguish **skipped** (the person chose to rest) from **missed** (no log on a scheduled day); neither is shown as failure. Streaks, 30-day rate, pause, resume, archive.
+Types: yes/no, count (e.g. 8 glasses), duration (e.g. 20 minutes). Frequency: daily, chosen weekdays, or N times a week. Log done, partial or skipped for today and up to 30 days back. Day states distinguish **skipped** (the person chose to rest) from **missed** (no log on a scheduled day); neither is shown as failure. Streaks, 30-day rate, pause, resume, archive. A seven-day streak strip shows the current run on the Habits screen and on each daily habit: each day of the week has its own shade, from pale grey through black to orange on the seventh day, labelled "First day" to "Full week"; later weeks are counted ("Second day of week 2").
 
 ### 8. Goals and milestones
 Categories (academic, fitness, personal development, career, financial, creative, reading, skill, other). Measured by milestones, a number (e.g. 12 books) or a percentage. Progress history, milestones with due dates, linked tasks.
@@ -60,6 +60,13 @@ Weekly and monthly: task, routine and habit completion, focus minutes and sessio
 ### 16. Settings
 Theme (match phone, light, dark), reminder switches, leaderboard visibility, reduce motion, export my data (JSON file), sign out (warns if unsynced changes would be lost), delete account (type DELETE to confirm).
 
+### 17. Premium
+Settings → Premium (also under More) shows the plan the server reports: Ascend Free, Premium monthly or yearly, or Lifetime Premium. **Redeem Premium Code** takes the single founder code, which gives that one account permanent Premium. Nothing is locked behind Premium yet, and no paid plan is sold in this version. See [PREMIUM](PREMIUM.md).
+
+## Design
+
+Black, white and one orange accent, following Apple's interface principles: light first, type and spacing carry the hierarchy, cards on a soft grey canvas, an 8-point grid and 48 dp touch targets. Dark mode is true black with dimmed surfaces rather than an inverted palette. Orange marks progress and completion (the seventh streak day, the Premium check), never decoration. Buttons scale slightly when pressed and give a light haptic tick; confirmations and rejections have their own haptics; motion is spring-based and turns off with Reduce motion.
+
 ## Rules worth knowing
 
 | Rule | Value |
@@ -71,11 +78,13 @@ Theme (match phone, light, dark), reminder switches, leaderboard visibility, red
 | Strict early-exit wait | 20 seconds, plus an emergency stop with no wait |
 | Habit back-fill | Up to 30 days, never future days |
 | Focus credit | Never more than planned, reported, or what the server saw pass + 2 min |
+| Code redemption | 5 tries per 15 minutes; locked for the day after 10 failures |
 
 ## Not yet built
 
 Kept honest so it can be planned, not discovered:
 
+- **Google Play Billing**: monthly and yearly Premium can't be bought yet. The entitlement model is ready; purchase flow and server-side verification with the Play Developer API aren't built.
 - **Subtasks** exist in the API but the Android app doesn't show them yet.
 - **Habit reminders** aren't sent (the setting is saved for when they are). Task and routine reminders are inexact (WorkManager) and are scheduled when Today loads.
 - **In-app notifications** (challenge completed, milestone due) are stored by the API but there's no inbox screen in the app.

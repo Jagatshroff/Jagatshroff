@@ -1,0 +1,116 @@
+package app.ascend.navigation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.ascend.core.auth.AuthRepository
+import app.ascend.core.auth.AuthState
+import app.ascend.core.auth.SessionCleaner
+import app.ascend.core.network.AscendApi
+import app.ascend.core.network.Me
+import app.ascend.core.network.apiCall
+import app.ascend.core.network.failure
+import app.ascend.core.prefs.SettingsStore
+import app.ascend.core.premium.PremiumRepository
+import app.ascend.core.reminders.ReminderScheduler
+import app.ascend.designsystem.ThemeMode
+import app.ascend.focus.FocusController
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Where the app should be, decided from the sign-in state and the account's progress. */
+sealed interface RootState {
+    data object Loading : RootState
+    data object NotConfigured : RootState
+    data class Problem(val message: String) : RootState
+    data object SignedOut : RootState
+    data object Onboarding : RootState
+    data object NeedsPlan : RootState
+    data class Ready(val displayName: String?) : RootState
+}
+
+@HiltViewModel
+class RootViewModel @Inject constructor(
+    private val auth: AuthRepository,
+    private val api: AscendApi,
+    private val settings: SettingsStore,
+    private val cleaner: SessionCleaner,
+    private val reminders: ReminderScheduler,
+    private val premium: PremiumRepository,
+    focus: FocusController,
+) : ViewModel() {
+    private val _state = MutableStateFlow<RootState>(RootState.Loading)
+    val state: StateFlow<RootState> = _state.asStateFlow()
+    val theme: StateFlow<ThemeMode> = settings.theme.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.System)
+
+    init {
+        focus.resumeIfNeeded(afterRestart = false)
+        viewModelScope.launch {
+            auth.state.distinctUntilChanged { a, b -> a::class == b::class }.collect { onAuth(it) }
+        }
+    }
+
+    private suspend fun onAuth(state: AuthState) {
+        _state.value = when (state) {
+            AuthState.Initializing -> RootState.Loading
+            AuthState.NotConfigured -> RootState.NotConfigured
+            is AuthState.Failed -> RootState.Problem(state.message)
+            AuthState.SignedOut -> RootState.SignedOut
+            is AuthState.SignedIn -> { loadAccount(); return }
+        }
+    }
+
+    /** Re-reads the account; called after onboarding or plan approval too. */
+    fun refresh() {
+        viewModelScope.launch { loadAccount() }
+    }
+
+    private suspend fun loadAccount() {
+        if (_state.value !is RootState.Ready) _state.value = RootState.Loading
+        apiCall { api.me() }.fold(
+            onSuccess = { me ->
+                settings.markReachedMain(me.onboardingStatus == "completed" && me.hasActivePlan)
+                // Keep the phone's reminder switches in step with what was chosen in onboarding or on another device.
+                me.preferences?.let { p ->
+                    reminders.setEnabled("tasks", p.remindTasks)
+                    reminders.setEnabled("routines", p.remindRoutines)
+                    reminders.setEnabled(ReminderScheduler.FOCUS_END, p.remindFocusEnd)
+                }
+                _state.value = route(me)
+                // Premium is always read from the server: on launch and on every sign-in.
+                premium.refresh()
+            },
+            onFailure = { error ->
+                // Offline after a previous successful start: let the person use their cached data.
+                _state.value = if (error.failure.isOffline && settings.reachedMain()) RootState.Ready(null)
+                else RootState.Problem(error.failure.message)
+            },
+        )
+    }
+
+    /** Called when the app comes back to the foreground, so a change made elsewhere shows up. */
+    fun onResume() {
+        if (_state.value is RootState.Ready) viewModelScope.launch { premium.refresh() }
+    }
+
+    fun signOut() {
+        viewModelScope.launch {
+            cleaner.clear()
+            auth.signOut()
+        }
+    }
+
+    companion object {
+        fun route(me: Me): RootState = when {
+            me.onboardingStatus != "completed" -> RootState.Onboarding
+            !me.hasActivePlan -> RootState.NeedsPlan
+            else -> RootState.Ready(me.profile?.displayName)
+        }
+    }
+}

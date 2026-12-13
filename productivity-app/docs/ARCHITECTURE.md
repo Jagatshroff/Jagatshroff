@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-Android app ──HTTPS, Clerk session JWT──▶ Groundwork API (Fastify) ──▶ PostgreSQL (RLS)
+Android app ──HTTPS, Clerk session JWT──▶ Ascend API (Fastify) ──▶ PostgreSQL (RLS)
      │                                          │
      └── Clerk Android SDK ◀──────────▶ Clerk    └──▶ Anthropic API (optional, plan drafts only)
 ```
