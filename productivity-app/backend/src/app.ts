@@ -1,0 +1,81 @@
+import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
+import Fastify, { type FastifyInstance } from "fastify";
+import { randomUUID } from "node:crypto";
+import { accountRoutes, clerkWebhookRoutes } from "./account/routes.ts";
+import { behaviourRoutes } from "./behaviour/routes.ts";
+import { challengeRoutes } from "./challenges/routes.ts";
+import { focusRoutes } from "./focus/routes.ts";
+import { goalRoutes } from "./goals/routes.ts";
+import { habitRoutes } from "./habits/routes.ts";
+import { type AppDeps, authenticate } from "./http/context.ts";
+import { errorHandler } from "./http/errors.ts";
+import { leaderboardRoutes } from "./leaderboard/routes.ts";
+import { onboardingRoutes } from "./onboarding/routes.ts";
+import { planRoutes } from "./planning/routes.ts";
+import { reportRoutes } from "./reports/routes.ts";
+import { routineRoutes } from "./routines/routes.ts";
+import { taskRoutes } from "./tasks/routes.ts";
+import { meRoutes } from "./users/routes.ts";
+
+export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger:
+      deps.config.LOG_LEVEL === "silent"
+        ? false
+        : {
+            level: deps.config.LOG_LEVEL,
+            // Request logs carry method, route and status only; never bodies or tokens.
+            redact: ["req.headers.authorization", "req.headers.cookie"],
+          },
+    genReqId: () => randomUUID(),
+    bodyLimit: 256 * 1024,
+    trustProxy: deps.config.TRUST_PROXY,
+  });
+
+  app.setErrorHandler(errorHandler);
+  app.setNotFoundHandler((request, reply) => {
+    void reply.status(404).send({
+      error: { code: "not_found", message: "No such endpoint.", details: [], requestId: request.id },
+    });
+  });
+  await app.register(helmet, { global: true });
+  await app.register(cors, { origin: deps.config.CORS_ORIGINS.length > 0 ? deps.config.CORS_ORIGINS : false });
+
+  app.get("/health", async () => {
+    await deps.db.api.query("SELECT 1");
+    return { status: "ok" };
+  });
+
+  const signingSecret = deps.config.CLERK_WEBHOOK_SIGNING_SECRET;
+  if (signingSecret) {
+    await app.register(async (hooks) => clerkWebhookRoutes(hooks, deps, signingSecret));
+  }
+
+  await app.register(async (api) => {
+    api.decorateRequest("auth", null);
+    api.addHook("onRequest", authenticate(deps));
+    await api.register(rateLimit, {
+      hook: "preHandler",
+      max: deps.config.RATE_LIMIT_PER_MINUTE,
+      timeWindow: "1 minute",
+      keyGenerator: (request) => request.auth?.userId ?? request.ip,
+    });
+    meRoutes(api, deps);
+    onboardingRoutes(api, deps);
+    planRoutes(api, deps);
+    taskRoutes(api, deps);
+    routineRoutes(api, deps);
+    habitRoutes(api, deps);
+    goalRoutes(api, deps);
+    focusRoutes(api, deps);
+    behaviourRoutes(api, deps);
+    challengeRoutes(api, deps);
+    leaderboardRoutes(api, deps);
+    reportRoutes(api, deps);
+    accountRoutes(api, deps);
+  });
+
+  return app;
+}
