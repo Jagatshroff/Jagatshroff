@@ -1,0 +1,66 @@
+# Deployment
+
+## What runs where
+
+| Piece | Runs as | Needs |
+| --- | --- | --- |
+| API | One stateless container (`backend/Dockerfile`), several replicas behind a load balancer | Node 22 runtime, environment variables below |
+| Database | Managed PostgreSQL 16 | Two roles (`app` owner, `app_api` runtime), backups, point-in-time recovery |
+| Auth | Clerk (hosted) | A production instance with the Android app registered |
+| AI (optional) | Anthropic API, called only by the API | `ANTHROPIC_API_KEY` |
+| Android | Google Play | A signed release build |
+
+## Database
+
+1. Create the database and the owner role `app` (your provider's admin tools).
+2. Create the runtime role once, as an admin:
+   ```bash
+   psql "$ADMIN_URL" -v api_password="'<from your secret manager>'" -f database/setup-roles.sql
+   ```
+3. Apply migrations with the owner role, before or as part of a release:
+   ```bash
+   cd backend && DATABASE_OWNER_URL=... npm run migrate
+   ```
+   Migrations are plain SQL, applied in order and recorded in `schema_migrations`. They're written to be additive; take a backup before each release.
+4. Point the API's `DATABASE_URL` at `app_api` and `DATABASE_OWNER_URL` at `app`. Use TLS connections (`?sslmode=require` or your provider's equivalent).
+
+For many users, put a connection pooler (PgBouncer in transaction mode) in front of PostgreSQL. The API sets the user id with transaction-local `set_config(..., true)`, which is safe with transaction pooling.
+
+## API
+
+Build and push the image:
+
+```bash
+docker build -f backend/Dockerfile -t registry.example.com/groundwork-api:$(git rev-parse --short HEAD) .
+```
+
+Environment (all from the secret manager; names in `backend/.env.example`): `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_OWNER_URL`, `CLERK_SECRET_KEY` or `CLERK_JWT_KEY`, `CLERK_ISSUER`, `CLERK_WEBHOOK_SIGNING_SECRET`, `FIELD_ENCRYPTION_KEY`, optional `ANTHROPIC_API_KEY`, `TRUST_PROXY=true` behind a load balancer, and `CORS_ORIGINS` only if a browser client is added.
+
+- Health check: `GET /health` (checks the database).
+- Logs are JSON on stdout. They contain no bodies, tokens or query strings.
+- Set `MIGRATE_ON_START=false` in production and run migrations as a release step, so several replicas don't race.
+- `FIELD_ENCRYPTION_KEY` must stay the same across replicas and releases; losing it makes Break the Cycle text unreadable.
+
+## Clerk
+
+Use a production instance. Register `app.groundwork` with the release signing certificate's SHA-256 under Native applications, and add the webhook endpoint `https://<api>/webhooks/clerk` for `user.deleted`. Details in [AUTHENTICATION](AUTHENTICATION.md).
+
+## Android release
+
+```bash
+cd android
+GROUNDWORK_API_BASE_URL=https://api.example.com/ \
+GROUNDWORK_CLERK_PUBLISHABLE_KEY=pk_live_... \
+./gradlew :app:bundleRelease
+```
+
+Signing isn't configured in Gradle on purpose. Sign the bundle in CI with the keystore from a secret store, or use Play App Signing. Release builds allow HTTPS only.
+
+Before publishing, fill in Play's declarations: the foreground service type (`specialUse`, explained as a focus timer the person starts), Usage Access (used only to pause apps the person chose and to show their own screen time on the phone), and the Data safety form (account data via Clerk; tasks, habits and private notes stored on the API; nothing sold or shared).
+
+## Checklist for a release
+
+1. `npm run typecheck && npm test` in `backend`; `./gradlew :app:testDebugUnitTest :app:lintDebug` in `android`.
+2. Backup, then migrations.
+3. Deploy the API; watch error rates and `/health`.
+4. Roll the Android build out in stages on Play.

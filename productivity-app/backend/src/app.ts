@@ -26,8 +26,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         ? false
         : {
             level: deps.config.LOG_LEVEL,
-            // Request logs carry method, route and status only; never bodies or tokens.
+            // Request logs carry method, path and status only: never bodies, tokens or
+            // query strings (a task search term is personal).
             redact: ["req.headers.authorization", "req.headers.cookie"],
+            serializers: {
+              req: (req: { method: string; url: string; id: string }) => ({
+                id: req.id,
+                method: req.method,
+                url: req.url.split("?")[0],
+              }),
+            },
           },
     genReqId: () => randomUUID(),
     bodyLimit: 256 * 1024,

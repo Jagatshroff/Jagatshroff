@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Groundwork</string>
+    <string name="focus_service_purpose">Keeps a focus session you started running and pauses the apps you chose to block until it ends.</string>
+</resources>

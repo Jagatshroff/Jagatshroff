@@ -1,0 +1,161 @@
+package app.groundwork.core.auth
+
+import android.content.Context
+import app.groundwork.BuildConfig
+import com.clerk.api.Clerk
+import com.clerk.api.auth.types.VerificationType
+import com.clerk.api.network.model.error.ClerkErrorResponse
+import com.clerk.api.network.serialization.ClerkResult
+import com.clerk.api.network.serialization.errorMessage
+import com.clerk.api.session.GetTokenOptions
+import com.clerk.api.signin.SignIn
+import com.clerk.api.signin.resetPassword
+import com.clerk.api.signin.sendCode
+import com.clerk.api.signin.sendResetPasswordEmailCode
+import com.clerk.api.signin.verifyCode
+import com.clerk.api.signup.SignUp
+import com.clerk.api.signup.sendCode as sendSignUpCode
+import com.clerk.api.signup.verifyCode as verifySignUp
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+
+@Singleton
+class ClerkAuthRepository @Inject constructor(@ApplicationContext private val context: Context) : AuthRepository {
+
+    private val configured = BuildConfig.CLERK_PUBLISHABLE_KEY.startsWith("pk_")
+
+    /** Called once from Application.onCreate. */
+    fun initialize() {
+        if (configured) Clerk.initialize(context, BuildConfig.CLERK_PUBLISHABLE_KEY)
+    }
+
+    override val state: Flow<AuthState> =
+        if (!configured) {
+            flowOf(AuthState.NotConfigured)
+        } else {
+            combine(Clerk.isInitialized, Clerk.initializationError, Clerk.userFlow, Clerk.sessionFlow) { ready, error, user, session ->
+                when {
+                    error != null && !ready -> AuthState.Failed("We couldn't reach the sign-in service. Check your connection.")
+                    !ready -> AuthState.Initializing
+                    user == null || session == null -> AuthState.SignedOut
+                    else -> AuthState.SignedIn(
+                        clerkUserId = user.id,
+                        firstName = user.firstName,
+                        email = user.emailAddresses?.firstOrNull { it.id == user.primaryEmailAddressId }?.emailAddress,
+                    )
+                }
+            }
+        }
+
+    private var pendingSignIn: SignIn? = null
+    private var pendingSignUp: SignUp? = null
+
+    override suspend fun signInWithPassword(email: String, password: String): AuthStep =
+        Clerk.auth.signInWithPassword {
+            identifier = email.trim()
+            this.password = password
+        }.toStep { signIn -> signIn.outcome() }
+
+    override suspend fun startEmailCodeSignIn(email: String): AuthStep =
+        Clerk.auth.signInWithOtp { this.email = email.trim() }.toStep { signIn ->
+            pendingSignIn = signIn
+            AuthStep.CodeSent(email.trim())
+        }
+
+    override suspend fun verifySignInCode(code: String): AuthStep {
+        val signIn = pendingSignIn ?: Clerk.auth.currentSignIn ?: return AuthStep.Error("Start again: the sign-in expired.")
+        return signIn.verifyCode(code.trim()).toStep { it.outcome() }
+    }
+
+    override suspend fun signUp(email: String, password: String, firstName: String): AuthStep {
+        val created = Clerk.auth.signUp {
+            this.email = email.trim()
+            this.password = password
+            this.firstName = firstName.trim().ifEmpty { null }
+            legalAccepted = true
+        }
+        return created.toStep { signUp ->
+            pendingSignUp = signUp
+            if (signUp.status == SignUp.Status.COMPLETE) {
+                AuthStep.Done
+            } else {
+                signUp.sendSignUpCode { this.email = email.trim() }.toStep { AuthStep.CodeSent(email.trim()) }
+            }
+        }
+    }
+
+    override suspend fun resendSignUpCode(): AuthStep {
+        val signUp = pendingSignUp ?: Clerk.auth.currentSignUp ?: return AuthStep.Error("Start again: the sign-up expired.")
+        val email = signUp.emailAddress ?: return AuthStep.Error("Start again: the sign-up expired.")
+        return signUp.sendSignUpCode { this.email = email }.toStep { AuthStep.CodeSent(email) }
+    }
+
+    override suspend fun verifySignUpCode(code: String): AuthStep {
+        val signUp = pendingSignUp ?: Clerk.auth.currentSignUp ?: return AuthStep.Error("Start again: the sign-up expired.")
+        return signUp.verifySignUp(code.trim(), VerificationType.EMAIL).toStep { result ->
+            if (result.status == SignUp.Status.COMPLETE) {
+                AuthStep.Done
+            } else {
+                AuthStep.Error("Your account needs more details than this app collects. Contact support.")
+            }
+        }
+    }
+
+    override suspend fun startPasswordReset(email: String): AuthStep =
+        Clerk.auth.signIn { this.email = email.trim() }.toStep { signIn ->
+            signIn.sendResetPasswordEmailCode().toStep { prepared ->
+                pendingSignIn = prepared
+                AuthStep.CodeSent(email.trim())
+            }
+        }
+
+    override suspend fun completePasswordReset(code: String, newPassword: String): AuthStep {
+        val signIn = pendingSignIn ?: return AuthStep.Error("Start again: the reset expired.")
+        return signIn.verifyCode(code.trim()).toStep { verified ->
+            verified.resetPassword(newPassword, true).toStep { it.outcome() }
+        }
+    }
+
+    override suspend fun signOut() {
+        if (configured) Clerk.auth.signOut()
+        pendingSignIn = null
+        pendingSignUp = null
+    }
+
+    override suspend fun sessionToken(forceRefresh: Boolean): String? {
+        if (!configured || Clerk.session == null) return null
+        val result = Clerk.auth.getToken(GetTokenOptions(skipCache = forceRefresh))
+        return (result as? ClerkResult.Success)?.value
+    }
+
+    private fun SignIn.outcome(): AuthStep = when (status) {
+        SignIn.Status.COMPLETE -> AuthStep.Done
+        SignIn.Status.NEEDS_SECOND_FACTOR, SignIn.Status.NEEDS_CLIENT_TRUST -> AuthStep.SecondFactorRequired
+        SignIn.Status.NEEDS_NEW_PASSWORD -> AuthStep.Error("Choose a new password with “Forgot password”.")
+        else -> AuthStep.Error("We couldn't finish signing you in. Try again.")
+    }
+
+    private inline fun <T : Any> ClerkResult<T, ClerkErrorResponse>.toStep(onSuccess: (T) -> AuthStep): AuthStep = when (this) {
+        is ClerkResult.Success -> onSuccess(value)
+        is ClerkResult.Failure -> AuthStep.Error(friendly(this), error?.errors?.firstOrNull()?.meta?.get("param_name")?.toString()?.trim('"'))
+    }
+
+    private fun friendly(failure: ClerkResult.Failure<ClerkErrorResponse>): String {
+        val code = failure.error?.errors?.firstOrNull()?.code
+        return when (code) {
+            "form_password_incorrect", "form_identifier_not_found" -> "That email and password don't match an account."
+            "form_identifier_exists" -> "An account with this email already exists. Sign in instead."
+            "form_password_pwned" -> "This password has appeared in a data breach. Choose a different one."
+            "form_password_length_too_short" -> "Use a longer password."
+            "form_code_incorrect" -> "That code isn't right. Check the email and try again."
+            "verification_expired" -> "That code has expired. Request a new one."
+            "too_many_requests" -> "Too many attempts. Wait a moment and try again."
+            null -> if (failure.throwable != null) "You seem to be offline. Check your connection." else "Something went wrong. Try again."
+            else -> failure.errorMessage
+        }
+    }
+}
