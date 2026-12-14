@@ -1,4 +1,2 @@
 # Built binaries are delivered, not committed.
-release/*.apk
-release/*.aab
-release/SHA256SUMS
+release/
