@@ -1,13 +1,15 @@
 # API
 
-Base URL: your deployment, e.g. `https://api.example.com`. All endpoints except `/health` and `/webhooks/clerk` need `Authorization: Bearer <Clerk session token>`. Bodies and responses are JSON.
+Base URL: your deployment, e.g. `https://api.example.com`. All endpoints except `/health`, `/privacy`, `/delete-account` and `/webhooks/clerk` need `Authorization: Bearer <Clerk session token>`. Bodies and responses are JSON.
 
 ## Conventions
 
-- **Errors**: `{"error": {"code": "...", "message": "...", "details": [{"path": "...", "message": "..."}]}}`. Codes: `unauthenticated` (401), `forbidden` (403), `not_found` (404), `conflict` (409), `validation_failed` (400), `unprocessable` (422), `rate_limited` (429), `internal` (500). Each error also carries a `requestId` to quote when reporting a problem. Messages are written to be shown to people.
+- **Errors**: `{"error": {"code": "...", "message": "...", "details": [{"path": "...", "message": "..."}]}}`. Codes: `unauthenticated` (401), `forbidden` (403), `not_found` (404), `conflict` (409), `validation_failed` (400), `unprocessable` (422), `rate_limited` (429), `payload_too_large` (413), `unsupported_media_type` (415), `internal` (500). Each error also carries a `requestId` to quote when reporting a problem. Messages are written to be shown to people.
 - **Dates** are local calendar dates `YYYY-MM-DD` in the user's time zone; **times** are `HH:mm`; **instants** are ISO 8601 with offset.
 - **Idempotency**: `POST /v1/tasks` and `POST /v1/task-instances/:id/complete` accept `Idempotency-Key`; creates also accept a client-generated `id`. Repeating a request returns the original result.
-- **Rate limits**: a global per-user limit (`RATE_LIMIT_PER_MINUTE`), plus plan generation 10/hour, completions 60/minute, export 3/hour, account deletion 5/hour.
+- **Idempotency keys** are scoped to the user, the method and the concrete path. Reusing a key on a different resource returns 409.
+- **Caching**: every `/v1` response carries `Cache-Control: no-store`.
+- **Rate limits**: a global per-user limit (`RATE_LIMIT_PER_MINUTE`), plus plan generation 10/hour, completions 60/minute, export 3/hour, account deletion 5/hour, name reports 30/hour. Requests with a missing or invalid token count against a per-IP limit (`AUTH_FAILURES_PER_MINUTE`, default 30); past it the IP gets 429 until the minute is up.
 
 ## Endpoints
 
@@ -78,7 +80,10 @@ Base URL: your deployment, e.g. `https://api.example.com`. All endpoints except 
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/v1/challenges` · POST `/v1/challenges/:id/join` · `/leave` | progress computed from logged data |
-| GET | `/v1/leaderboard?limit&offset` | all-time; hidden users excluded; your own rank always returned |
+| GET | `/v1/leaderboard?limit&offset` | all-time; hidden users excluded; your own rank always returned. Each entry has an opaque `entryId` and `nameHidden`; your own row also has `hiddenFromOthers` |
+| POST | `/v1/leaderboard/reports` | body `{entryId, reason}`, reason one of `offensive`, `impersonation`, `spam`, `other`. 204 on success, 404 for an unknown entry, 400 for your own. The name is hidden from you at once, and from everyone after three reports of the same name |
 | GET | `/v1/reports/week|month?date` | totals, comparisons (only when the previous period has data), insights with evidence and confidence |
 | GET | `/v1/dashboard` | today's counts, focus minutes, points |
 | GET | `/health` | liveness and database check |
+| GET | `/privacy` | the privacy policy, as an HTML page (public, no scripts) |
+| GET | `/delete-account` | how to delete an account, as an HTML page (public); shows `SUPPORT_EMAIL` when set |

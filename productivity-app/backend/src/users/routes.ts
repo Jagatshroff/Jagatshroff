@@ -1,12 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { displayName } from "../lib/text.ts";
 import { type AppDeps, parse, requireAuth, userTx } from "../http/context.ts";
 import { AppError } from "../http/errors.ts";
 import { TIME_PATTERN, hhmm, isValidTimeZone } from "../lib/time.ts";
 import { AGE_RANGES } from "../onboarding/schema.ts";
 
 const ProfilePatch = z.object({
-  displayName: z.string().trim().min(1).max(60).optional(),
+  displayName: displayName.optional(),
   timeZone: z.string().refine(isValidTimeZone, "Choose a valid time zone.").optional(),
   avatarUrl: z.url({ protocol: /^https$/ }).max(500).nullable().optional(),
   ageRange: z.enum(AGE_RANGES).optional(),

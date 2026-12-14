@@ -34,9 +34,11 @@ Build and push the image:
 docker build -f backend/Dockerfile -t registry.example.com/ascend-api:$(git rev-parse --short HEAD) .
 ```
 
-Environment (all from the secret manager; names in `backend/.env.example`): `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_OWNER_URL`, `CLERK_SECRET_KEY` or `CLERK_JWT_KEY`, `CLERK_ISSUER`, `CLERK_WEBHOOK_SIGNING_SECRET`, `FIELD_ENCRYPTION_KEY`, `REDEMPTION_CODE_PEPPER`, optional `ANTHROPIC_API_KEY`, `TRUST_PROXY=true` behind a load balancer, and `CORS_ORIGINS` only if a browser client is added.
+Environment (all from the secret manager; names in `backend/.env.example`): `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_OWNER_URL`, `CLERK_SECRET_KEY` or `CLERK_JWT_KEY`, `CLERK_ISSUER`, `CLERK_WEBHOOK_SIGNING_SECRET`, `FIELD_ENCRYPTION_KEY`, `REDEMPTION_CODE_PEPPER`, optional `ANTHROPIC_API_KEY`, `TRUST_PROXY=true` behind a load balancer (needed so the per-IP limit on failed sign-ins sees real client addresses), `SUPPORT_EMAIL` (shown on the public account deletion page), optional `AUTH_FAILURES_PER_MINUTE` (default 30), and `CORS_ORIGINS` only if a browser client is added.
 
 - Health check: `GET /health` (checks the database).
+- `GET /privacy` and `GET /delete-account` are the public pages to enter in Play Console. Check both open over HTTPS after each deploy.
+- The privacy policy promises logs are kept for at most 30 days and backups for at most 35. Set log retention and backup expiry to match.
 - Logs are JSON on stdout. They contain no bodies, tokens or query strings.
 - Set `MIGRATE_ON_START=false` in production and run migrations as a release step, so several replicas don't race.
 - `FIELD_ENCRYPTION_KEY` must stay the same across replicas and releases; losing it makes Break the Cycle text unreadable.
@@ -47,6 +49,14 @@ Environment (all from the secret manager; names in `backend/.env.example`): `NOD
 Use a production instance. Register `app.ascend` with the release signing certificate's SHA-256 under Native applications, and add the webhook endpoint `https://<api>/webhooks/clerk` for `user.deleted`. Details in [AUTHENTICATION](AUTHENTICATION.md).
 
 ## Android release
+
+First build the embedded Expo screen (About Ascend) and publish it to `ascend-expo/build/maven`, where the app's Gradle build finds it. Pass the same API URL as the app, so the screen links to the right privacy and deletion pages. It needs Node 22+, JDK 17 and the Android SDK:
+
+```bash
+ascend-expo/scripts/build-android.sh https://api.example.com/
+```
+
+Then build the app:
 
 ```bash
 cd android
@@ -61,11 +71,11 @@ Release builds allow HTTPS only. To sign locally, create `android/keystore.prope
 ./gradlew :app:assembleRelease :app:bundleRelease   # app/build/outputs/apk/release, app/build/outputs/bundle/release
 ```
 
-Before publishing, fill in Play's declarations: the foreground service type (`specialUse`, explained as a focus timer the person starts), Usage Access (used only to pause apps the person chose and to show their own screen time on the phone), and the Data safety form (account data via Clerk; tasks, habits and private notes stored on the API; nothing sold or shared).
+Before publishing, fill in Play's forms. [PLAY_STORE](PLAY_STORE.md) has the compliance report, ready answers for Data safety, the foreground service and permission declarations, content rating and app access, and the listing text. The screenshots, icon and feature graphic are in `store/`.
 
 ## Checklist for a release
 
-1. `npm run typecheck && npm test` in `backend` (needs a test database); `./gradlew :app:testDebugUnitTest :app:lintDebug` in `android`.
+1. `npm run typecheck && npm test` in `backend` (needs a test database); `ascend-expo/scripts/build-android.sh <api-url>`; then `./gradlew :app:testDebugUnitTest :app:lintDebug` in `android`.
 2. Backup, then migrations. On the first release, provision the founder code.
 3. Deploy the API; watch error rates and `/health`.
 4. Roll the Android build out in stages on Play.

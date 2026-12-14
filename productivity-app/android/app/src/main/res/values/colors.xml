@@ -3,4 +3,5 @@
     <color name="launcher_background">#111111</color>
     <color name="paper">#F5F5F7</color>
     <color name="night">#000000</color>
+    <color name="expo_background">#F5F5F7</color>
 </resources>

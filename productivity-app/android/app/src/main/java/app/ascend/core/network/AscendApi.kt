@@ -86,6 +86,7 @@ interface AscendApi {
     @POST("v1/challenges/{id}/join") suspend fun joinChallenge(@Path("id") id: String, @Body body: Map<String, String> = emptyMap()): Challenge
     @POST("v1/challenges/{id}/leave") suspend fun leaveChallenge(@Path("id") id: String, @Body body: Map<String, String> = emptyMap())
 
+    @POST("v1/leaderboard/reports") suspend fun reportName(@Body body: ReportName)
     @GET("v1/leaderboard") suspend fun leaderboard(@Query("limit") limit: Int = 50, @Query("offset") offset: Int = 0): Leaderboard
     @GET("v1/reports/{period}") suspend fun report(@Path("period") period: String, @Query("date") date: String? = null): Report
 }

@@ -4,6 +4,7 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { premiumRoutes } from "./premium/routes.ts";
+import { publicPages } from "./public/pages.ts";
 import { accountRoutes, clerkWebhookRoutes } from "./account/routes.ts";
 import { behaviourRoutes } from "./behaviour/routes.ts";
 import { challengeRoutes } from "./challenges/routes.ts";
@@ -58,6 +59,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return { status: "ok" };
   });
 
+  publicPages(app, deps);
+
   const signingSecret = deps.config.CLERK_WEBHOOK_SIGNING_SECRET;
   if (signingSecret) {
     await app.register(async (hooks) => clerkWebhookRoutes(hooks, deps, signingSecret));
@@ -66,6 +69,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(async (api) => {
     api.decorateRequest("auth", null);
     api.addHook("onRequest", authenticate(deps));
+    // Every API answer is someone's personal data: never let a proxy or the device cache it.
+    api.addHook("onSend", async (_request, reply) => {
+      if (!reply.hasHeader("cache-control")) reply.header("cache-control", "no-store");
+    });
     await api.register(rateLimit, {
       hook: "preHandler",
       max: deps.config.RATE_LIMIT_PER_MINUTE,

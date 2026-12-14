@@ -289,9 +289,11 @@ export function habitRoutes(app: FastifyInstance, deps: AppDeps) {
     const auth = requireAuth(request);
     const id = idParam(request);
     const day = parse(date, (request.params as { date: string }).date);
-    await userTx(deps, auth, (client) =>
-      client.query("DELETE FROM habit_logs WHERE habit_id = $1 AND user_id = $2 AND local_date = $3", [id, auth.userId, day]),
-    );
+    await userTx(deps, auth, async (client) => {
+      const habit = await client.query("SELECT 1 FROM habits WHERE id = $1 AND user_id = $2", [id, auth.userId]);
+      if (habit.rowCount === 0) throw notFound("Habit");
+      await client.query("DELETE FROM habit_logs WHERE habit_id = $1 AND user_id = $2 AND local_date = $3", [id, auth.userId, day]);
+    });
     reply.status(204);
   });
 

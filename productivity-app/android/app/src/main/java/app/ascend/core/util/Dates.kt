@@ -38,4 +38,11 @@ fun minutesLabel(minutes: Int): String = when {
     else -> "${minutes / 60} h ${minutes % 60} min"
 }
 
+/** "1h 15m": for stat tiles where space is tight. */
+fun shortMinutes(minutes: Int): String = when {
+    minutes < 60 -> "${minutes}m"
+    minutes % 60 == 0 -> "${minutes / 60}h"
+    else -> "${minutes / 60}h ${minutes % 60}m"
+}
+
 fun percent(value: Double?): String = value?.let { "${(it * 100).toInt()}%" } ?: "—"

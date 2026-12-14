@@ -295,7 +295,17 @@ import kotlinx.serialization.json.JsonObject
 @Serializable data class ChallengeProgress(val startsOn: String, val endsOn: String, val qualifyingDays: Int, val requiredDays: Int, val daysLeft: Int, val state: String)
 
 @Serializable data class Leaderboard(val scope: String = "all_time", val entries: List<LeaderboardEntry>, val total: Int = 0, val me: LeaderboardMe? = null)
-@Serializable data class LeaderboardEntry(val rank: Int, val points: Int, val displayName: String, val avatarUrl: String? = null, val isCurrentUser: Boolean = false)
+@Serializable data class LeaderboardEntry(
+    val rank: Int,
+    val points: Int,
+    val displayName: String,
+    val avatarUrl: String? = null,
+    val isCurrentUser: Boolean = false,
+    val entryId: String? = null,
+    val nameHidden: Boolean = false,
+    val hiddenFromOthers: Boolean = false,
+)
+@Serializable data class ReportName(val entryId: String, val reason: String)
 @Serializable data class LeaderboardMe(val points: Int, val rank: Int? = null, val visible: Boolean = true)
 
 @Serializable data class Report(

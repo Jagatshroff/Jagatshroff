@@ -47,6 +47,8 @@ PostgreSQL 16. Migrations live in `database/migrations` and are applied in order
 ### Points and leaderboard
 - **leaderboard_score_events**: append-only ledger, unique on `(event_type, source_id)` so a completion can only award once and a reversal can only happen once.
 - **leaderboard_entries**: running total per scope (`all_time`) with `first_reached_at` for a deterministic order among ties. Rank is computed as 1 + the number of users with more points (so ties share a rank: 1, 2, 2, 4).
+- **leaderboard_name_reports** (migration 0005): one row per reporter and reported user, with the name as it was when reported and a reason (`offensive`, `impersonation`, `spam`, `other`). Row-level security shows each reporter only their own rows; a check stops self-reports. The `leaderboard_public` view hides a name and avatar once three reports match the current display name, so a rename clears them.
+- **user_profiles.public_ref** (migration 0005): a random UUID that identifies a leaderboard row to other people, so internal user ids are never exposed.
 
 ### Challenges, notifications, plumbing
 - **challenges** (seeded catalogue: metric, daily target, duration, required days), **challenge_participants**.

@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Ascend",
+    "slug": "ascend",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "app.ascend.expo",
+      "adaptiveIcon": {
+        "backgroundColor": "#111111",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-brownfield",
+        {
+          "android": {
+            "libraryName": "ascendexpo",
+            "group": "app.ascend",
+            "package": "app.ascend.expo",
+            "version": "0.1.0",
+            "publishing": [{ "type": "localDirectory", "name": "ascendExpoLocal", "path": "./build/maven" }]
+          }
+        }
+      ],
+      "expo-web-browser"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f00ef9cd-470c-4f11-a32b-42483166d331"
+      }
+    }
+  }
+}

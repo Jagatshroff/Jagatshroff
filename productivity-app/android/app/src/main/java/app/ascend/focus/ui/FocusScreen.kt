@@ -102,7 +102,7 @@ private fun LazyListScope.running(s: ActiveFocus, vm: FocusViewModel) {
             }
             if (s.blockedPackages.isNotEmpty()) {
                 Text(
-                    "${s.blockedPackages.size} app(s) paused · ${s.blockedAttempts} attempt(s) to open them",
+                    "${plural(s.blockedPackages.size, "app", "apps")} paused · ${plural(s.blockedAttempts, "attempt", "attempts")} to open them",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -292,3 +292,5 @@ private fun modeDescription(mode: FocusMode) = when (mode) {
     FocusMode.TaskLock -> "Stay with one task. Chosen apps stay paused, and stopping early takes a 20-second pause."
     FocusMode.Attention -> "A short attention practice."
 }
+
+private fun plural(count: Int, one: String, many: String) = "$count ${if (count == 1) one else many}"

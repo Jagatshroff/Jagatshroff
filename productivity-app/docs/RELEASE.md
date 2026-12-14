@@ -1,6 +1,6 @@
 # Release 0.1.0
 
-Built on 13 December 2026 from this branch. Version name `0.1.0`, version code `1`, minimum Android 8.0 (API 26), target API 36.
+Built on 14 December 2026 from this branch. Version name `0.1.0`, version code `1`, minimum Android 8.0 (API 26), target API 36.
 
 ## What was built
 
@@ -16,22 +16,28 @@ The release files are deliberately not a shippable release: Ascend has no hosted
 
 ## Checks run on these builds
 
-- Backend: typecheck and 127 tests (14 files) pass against PostgreSQL 16.
-- Android: 55 unit and Robolectric tests pass; lint has 0 errors.
-- The release APK and AAB build with R8 and resource shrinking (APK 3.7 MB, AAB 8.1 MB; debug APK 28 MB).
+- Backend: typecheck and 199 tests (15 files, including the 72-test security suite) pass against PostgreSQL 16; `npm audit` finds 0 vulnerabilities.
+- Android: 69 unit and Robolectric tests pass; lint has 0 errors.
+- The release APK and AAB build with R8 and resource shrinking: APK 65 MB, AAB 34 MB, debug APK 158 MB.
 - Package names and versions checked with `aapt2`; the debug APK's signature verified with `apksigner`.
 - The unpacked APKs and AAB were searched for Clerk secret keys, private keys, founder-code patterns and server variable names: none found. The only Clerk value inside is the publishable key, which is public by design.
 
+### Why the builds grew
+
+The 13 December builds were 3.7 MB (APK) and 8.1 MB (AAB). Embedding Expo for the About Ascend screen adds React Native and Hermes native libraries for four CPU types, about 10–17 MB each. Play delivers only the one a phone needs from the AAB, so a download is about 21 MB on a 64-bit ARM phone, against about 4 MB before. If that's too much for one screen, removing the `libs.ascend.expo` dependency, `AboutActivity` and its Settings button brings the size back.
+
 ## To make the real release
 
-1. Deploy the API with the variables in [DEPLOYMENT](DEPLOYMENT.md), including `REDEMPTION_CODE_PEPPER`, then provision the founder code ([PREMIUM](PREMIUM.md)).
+1. Deploy the API with the variables in [DEPLOYMENT](DEPLOYMENT.md), including `REDEMPTION_CODE_PEPPER` and `SUPPORT_EMAIL`, then provision the founder code ([PREMIUM](PREMIUM.md)).
 2. Create a Clerk production instance, register `app.ascend` with your upload key's SHA-256, and get its `pk_live_…` key.
 3. Create an upload keystore and keep it in a password manager; put its details in `android/keystore.properties` (ignored by Git) or in CI secrets.
-4. Build:
+4. Build the Expo screen with the same API URL the app will use, then the app:
    ```bash
+   ascend-expo/scripts/build-android.sh https://your-api.example/
    cd android
    ASCEND_API_BASE_URL=https://your-api.example/ \
    ASCEND_CLERK_PUBLISHABLE_KEY=pk_live_... \
    ./gradlew :app:bundleRelease
    ```
-5. Upload `app/build/outputs/bundle/release/app-release.aab` to an internal testing track with Play App Signing, and test on real phones before a staged rollout. The Play declarations needed are listed in [DEPLOYMENT](DEPLOYMENT.md#android-release).
+5. Upload `android/app/build/outputs/bundle/release/app-release.aab` to an internal testing track with Play App Signing, and test on real phones before a staged rollout.
+6. Fill in the Play Console forms and listing from [PLAY_STORE](PLAY_STORE.md), and upload the graphics in `store/`.

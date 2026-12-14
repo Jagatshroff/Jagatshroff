@@ -6,6 +6,7 @@ A native Android app for planning realistic days, keeping routines and habits, f
 | Part | Where | Stack |
 | --- | --- | --- |
 | Android app | `android/` | Kotlin, Jetpack Compose, Material 3, Hilt, Room, DataStore, WorkManager, Retrofit, Clerk Android SDK |
+| About screen | `ascend-expo/` | Expo SDK 58 and React Native, built as an Android library and embedded in the app (brownfield) |
 | API | `backend/` | Node 22, TypeScript, Fastify 5, zod, `@clerk/backend`, Anthropic SDK (optional) |
 | Database | `database/` | PostgreSQL 16 with row-level security |
 | Docs | `docs/` | Everything below |
@@ -23,6 +24,7 @@ A native Android app for planning realistic days, keeping routines and habits, f
 - Break the Cycle: private urge/lapse logging with delay and breathing tools; free text is encrypted; excluded from every shared or aggregate feature; one-tap delete.
 - Settings: theme, reminders, leaderboard visibility, data export (JSON), account deletion.
 - Premium status from the server, and a one-time founder code that gives lifetime Premium, redeemed atomically on the API. See [PREMIUM](docs/PREMIUM.md).
+- About Ascend (Settings → About Ascend) is a React Native screen built with Expo and embedded in the native app.
 - Design: black, white and one orange accent, after Apple's interface principles, with a seven-day streak strip that gives each day its own shade.
 
 What is not built yet is listed in [PRODUCT_SPECIFICATION](docs/PRODUCT_SPECIFICATION.md#not-yet-built).
@@ -39,7 +41,11 @@ cp backend/.env.example backend/.env   # then fill in real values locally
 POSTGRES_PASSWORD=choose-one APP_API_PASSWORD=choose-another docker compose up --build
 ```
 
-Android (needs JDK 21 and the Android SDK with platform 37.2):
+Android (needs JDK 21 and the Android SDK with platform 37.2; the Expo step also needs Node 22 and JDK 17). Build the embedded Expo screen once, then the app:
+
+```bash
+ascend-expo/scripts/build-android.sh
+```
 
 ```bash
 cd android && ./gradlew :app:assembleDebug -Pascend.clerkPublishableKey=pk_test_your_key
@@ -58,6 +64,8 @@ The debug build talks to `http://10.0.2.2:8080/` (the emulator's view of your co
 - [SECURITY](docs/SECURITY.md)
 - [ANDROID_PERMISSIONS](docs/ANDROID_PERMISSIONS.md)
 - [FOCUS_TIMER_LIMITATIONS](docs/FOCUS_TIMER_LIMITATIONS.md)
+- [SECURITY_AUDIT](docs/SECURITY_AUDIT.md): the December 2026 penetration test and its fixes
+- [PLAY_STORE](docs/PLAY_STORE.md): compliance report, Play Console answers and listing text
 - [TESTING](docs/TESTING.md)
 - [DEPLOYMENT](docs/DEPLOYMENT.md)
 

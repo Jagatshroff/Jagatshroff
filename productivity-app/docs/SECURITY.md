@@ -36,11 +36,15 @@
 
 ## Abuse limits
 
-Global per-user rate limit, plus tighter limits on plan generation, completions, export and account deletion. Request bodies are capped at 256 KB. AI calls have per-user daily request and token caps, a timeout, and a rules-based fallback.
+Global per-user rate limit, plus tighter limits on plan generation, completions, export, account deletion and name reports. Failed authentications are limited per IP (`AUTH_FAILURES_PER_MINUTE`). Request bodies are capped at 256 KB (413 beyond). Display names reject control, bidi and zero-width characters. Leaderboard names can be reported and are hidden after three reports. AI calls have per-user daily request and token caps, a timeout, and a rules-based fallback.
 
 ## Android rules
 
-No root assumptions, hidden APIs, accessibility-service tricks, device administration, covert monitoring or deceptive overlays. The block screen says what it is and always leaves calls, emergency services, settings and the home screen reachable.
+No root assumptions, hidden APIs, accessibility-service tricks, device administration, covert monitoring or deceptive overlays. The block screen says what it is and always leaves calls, emergency services, settings and the home screen reachable. The exported launcher activity accepts only an allow-list of routes from intents. Break the Cycle and Redeem Premium Code are hidden from screenshots and the recent-apps preview (`FLAG_SECURE`).
+
+## Audit
+
+The December 2026 adversarial test, its eight findings and their fixes are in [SECURITY_AUDIT](SECURITY_AUDIT.md).
 
 ## Reporting
 

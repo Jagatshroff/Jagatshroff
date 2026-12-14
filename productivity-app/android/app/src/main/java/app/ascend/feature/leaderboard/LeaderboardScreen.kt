@@ -1,6 +1,29 @@
 package app.ascend.feature.leaderboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import app.ascend.core.network.LeaderboardEntry
+import app.ascend.core.network.ReportName
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,11 +64,31 @@ import kotlinx.coroutines.launch
 
 data class LeaderboardUi(val loading: Boolean = true, val board: Leaderboard? = null, val error: String? = null)
 
+/** Why someone reports a name; the API's reason codes, in plain words. */
+val REPORT_REASONS = listOf(
+    "offensive" to "Offensive or hateful",
+    "impersonation" to "Pretends to be someone else",
+    "spam" to "Spam or advertising",
+    "other" to "Something else",
+)
+
 @HiltViewModel
 class LeaderboardViewModel @Inject constructor(private val api: AscendApi) : ViewModel() {
     private val _ui = MutableStateFlow(LeaderboardUi())
     val ui = _ui.asStateFlow()
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 2)
+    val messages = _messages.asSharedFlow()
     init { load() }
+
+    fun report(entryId: String, reason: String) = viewModelScope.launch {
+        apiCall { api.reportName(ReportName(entryId, reason)) }.fold(
+            onSuccess = {
+                _messages.tryEmit("Thanks for reporting. You won't see this name again.")
+                load()
+            },
+            onFailure = { e -> _messages.tryEmit(e.failure.message) },
+        )
+    }
     fun load() = viewModelScope.launch {
         _ui.value = apiCall { api.leaderboard() }.fold(
             onSuccess = { LeaderboardUi(false, it) },
@@ -57,7 +100,11 @@ class LeaderboardViewModel @Inject constructor(private val api: AscendApi) : Vie
 @Composable
 fun LeaderboardScreen(onBack: () -> Unit, vm: LeaderboardViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    ScreenFrame("Leaderboard", onBack = onBack) {
+    val snackbar = remember { SnackbarHostState() }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
+    var reporting by remember { mutableStateOf<LeaderboardEntry?>(null) }
+    ScreenFrame("Leaderboard", onBack = onBack, snackbar = snackbar) {
         item {
             Text(
                 "All time. Each completed task earns 10 points, counted once and checked by our server. Tied scores share a rank.",
@@ -76,6 +123,9 @@ fun LeaderboardScreen(onBack: () -> Unit, vm: LeaderboardViewModel = hiltViewMod
                         Stat("Your rank", me.rank?.let { "#$it of ${board.total}" } ?: "—")
                     }
                     if (!me.visible) InfoNotice("You're hidden from the leaderboard. Others can't see you; change this in Settings.")
+                    if (board.entries.any { it.isCurrentUser && it.hiddenFromOthers }) {
+                        InfoNotice("Others reported your display name, so they see \"Ascend member\" instead. Choose a new name in your profile to show it again.")
+                    }
                 }
             }
         }
@@ -91,7 +141,47 @@ fun LeaderboardScreen(onBack: () -> Unit, vm: LeaderboardViewModel = hiltViewMod
                 Text("${e.rank}", style = MaterialTheme.typography.titleMedium.merge(NumericStyle), modifier = Modifier.width(48.dp))
                 Text(e.displayName + if (e.isCurrentUser) " (you)" else "", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Text("${e.points}", style = MaterialTheme.typography.titleMedium.merge(NumericStyle))
+                if (!e.isCurrentUser && !e.nameHidden && e.entryId != null) {
+                    IconButton(onClick = { haptics.performHapticFeedback(HapticFeedbackType.ContextClick); reporting = e }) {
+                        Icon(Icons.Outlined.Flag, contentDescription = "Report ${e.displayName}'s name")
+                    }
+                } else {
+                    Spacer(Modifier.width(48.dp))
+                }
             }
         }
+    }
+    reporting?.let { entry ->
+        var reason by remember(entry) { mutableStateOf(REPORT_REASONS.first().first) }
+        AlertDialog(
+            onDismissRequest = { reporting = null },
+            title = { Text("Report this name?") },
+            text = {
+                Column(Modifier.selectableGroup()) {
+                    Text(
+                        "\"${entry.displayName}\" will be hidden for you straight away. If others report it too, it's hidden for everyone.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    REPORT_REASONS.forEach { (code, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .selectable(selected = reason == code, role = Role.RadioButton, onClick = { reason = code }),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = reason == code, onClick = null)
+                            Text(label, modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    entry.entryId?.let { vm.report(it, reason) }
+                    reporting = null
+                }) { Text("Report") }
+            },
+            dismissButton = { TextButton(onClick = { reporting = null }) { Text("Cancel") } },
+        )
     }
 }

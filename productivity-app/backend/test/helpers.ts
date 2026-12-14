@@ -66,6 +66,7 @@ export async function createTestApp(
     CLERK_ISSUER: ISSUER,
     FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     RATE_LIMIT_PER_MINUTE: "10000",
+    AUTH_FAILURES_PER_MINUTE: "10000",
     ...overrides.config,
   });
   const db = createDatabase(config.DATABASE_URL, config.DATABASE_OWNER_URL, config.DATABASE_POOL_MAX);

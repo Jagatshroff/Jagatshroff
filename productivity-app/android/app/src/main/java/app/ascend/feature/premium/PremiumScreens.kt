@@ -57,6 +57,7 @@ import app.ascend.core.network.PremiumStatus
 import app.ascend.core.network.failure
 import app.ascend.core.premium.PremiumRepository
 import app.ascend.core.premium.PremiumState
+import app.ascend.designsystem.SecureScreen
 import app.ascend.designsystem.ErrorNotice
 import app.ascend.designsystem.InfoNotice
 import app.ascend.designsystem.Panel
@@ -195,6 +196,7 @@ class RedeemViewModel @Inject constructor(private val premium: PremiumRepository
 @Composable
 fun RedeemCodeScreen(onBack: () -> Unit, onDone: () -> Unit, vm: RedeemViewModel = hiltViewModel()) {
     val stage by vm.stage.collectAsStateWithLifecycle()
+    SecureScreen()
     // Held only in this composition; cleared on submit and never saved or restored.
     var code by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }

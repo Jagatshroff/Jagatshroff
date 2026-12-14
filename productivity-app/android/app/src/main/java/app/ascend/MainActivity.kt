@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { root.state.value == RootState.Loading && savedInstanceState == null && !splashShownLongEnough() }
         enableEdgeToEdge()
-        requestedRoute.value = intent?.getStringExtra(EXTRA_ROUTE)
+        requestedRoute.value = safeRoute(intent)
         setContent {
             val theme by root.theme.collectAsStateWithLifecycle()
             AscendTheme(theme) {
@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(EXTRA_ROUTE)?.let { requestedRoute.value = it }
+        safeRoute(intent)?.let { requestedRoute.value = it }
     }
 
     private val createdAt = System.currentTimeMillis()
@@ -52,5 +52,14 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_ROUTE = "route"
+
+        /**
+         * Screens the app's own notifications and block screen may open. This activity is
+         * exported (it's the launcher), so any app can send it an intent: an unknown or
+         * deeper route (say, account deletion) is ignored rather than followed.
+         */
+        val ALLOWED_ROUTES = setOf("focus", "today")
+
+        fun safeRoute(intent: Intent?): String? = intent?.getStringExtra(EXTRA_ROUTE)?.takeIf { it in ALLOWED_ROUTES }
     }
 }

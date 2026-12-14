@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -212,6 +213,14 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit, onOpenPremium: (
                 QuietButton("Sign out", { confirmSignOut = true }, Modifier.fillMaxWidth())
                 QuietButton("Delete my account…", { confirmDelete = true }, Modifier.fillMaxWidth())
             }
+            val uri = LocalUriHandler.current
+            QuietButton("Privacy policy", { uri.openUri(BuildConfig.PRIVACY_POLICY_URL) }, Modifier.fillMaxWidth())
+            val context = androidx.compose.ui.platform.LocalContext.current
+            QuietButton(
+                "About Ascend",
+                { context.startActivity(android.content.Intent(context, app.ascend.about.AboutActivity::class.java)) },
+                Modifier.fillMaxWidth(),
+            )
             Text("Ascend ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

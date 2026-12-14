@@ -41,6 +41,9 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        // Served by the API (backend/src/public/pages.ts); also the URLs to give Play Console.
+        buildConfigField("String", "PRIVACY_POLICY_URL", "\"${apiBaseUrl.trimEnd('/')}/privacy\"")
+        buildConfigField("String", "ACCOUNT_DELETION_URL", "\"${apiBaseUrl.trimEnd('/')}/delete-account\"")
         buildConfigField("String", "CLERK_PUBLISHABLE_KEY", "\"$clerkPublishableKey\"")
     }
 
@@ -102,6 +105,8 @@ room {
 }
 
 dependencies {
+    // About Ascend screen: React Native + Expo modules, published by ascend-expo/scripts/build-android.sh.
+    implementation(libs.ascend.expo)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)

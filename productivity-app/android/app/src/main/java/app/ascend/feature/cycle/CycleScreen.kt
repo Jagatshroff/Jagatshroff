@@ -46,6 +46,7 @@ import app.ascend.core.network.NewTrigger
 import app.ascend.core.network.apiCall
 import app.ascend.core.network.failure
 import app.ascend.core.util.percent
+import app.ascend.designsystem.SecureScreen
 import app.ascend.designsystem.ChoiceChips
 import app.ascend.designsystem.EmptyState
 import app.ascend.designsystem.ErrorNotice
@@ -158,6 +159,7 @@ fun CycleScreen(onBack: () -> Unit, vm: CycleViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
+    SecureScreen()
     var creating by remember { mutableStateOf(false) }
     var urge by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }

@@ -270,9 +270,11 @@ export function routineRoutes(app: FastifyInstance, deps: AppDeps) {
     const auth = requireAuth(request);
     const id = idParam(request);
     const day = parse(date, (request.params as { date: string }).date);
-    await userTx(deps, auth, (client) =>
-      client.query("DELETE FROM routine_activity_logs WHERE activity_id = $1 AND user_id = $2 AND local_date = $3", [id, auth.userId, day]),
-    );
+    await userTx(deps, auth, async (client) => {
+      const activity = await client.query("SELECT 1 FROM routine_activities WHERE id = $1 AND user_id = $2", [id, auth.userId]);
+      if (activity.rowCount === 0) throw notFound("Activity");
+      await client.query("DELETE FROM routine_activity_logs WHERE activity_id = $1 AND user_id = $2 AND local_date = $3", [id, auth.userId, day]);
+    });
     reply.status(204);
   });
 

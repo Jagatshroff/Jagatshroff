@@ -7,6 +7,7 @@ import { type Client, type Database, withUser } from "../db/pool.ts";
 import type { FieldCipher } from "../lib/crypto.ts";
 import { localDate } from "../lib/time.ts";
 import type { PlanAi } from "../ai/planner-ai.ts";
+import { AuthFailureLimiter } from "./auth-limit.ts";
 import { AppError, fromZod } from "./errors.ts";
 
 export interface AppDeps {
@@ -45,9 +46,18 @@ declare module "fastify" {
  * nothing the client sends in a body or path can change whose data is read.
  */
 export function authenticate(deps: AppDeps) {
+  const failures = new AuthFailureLimiter(deps.config.AUTH_FAILURES_PER_MINUTE);
   return async (request: FastifyRequest) => {
-    const token = extractBearer(request.headers.authorization);
-    const session = await deps.verifier.verify(token);
+    if (failures.isBlocked(request.ip)) {
+      throw new AppError("rate_limited", "Too many requests. Try again shortly.");
+    }
+    let session;
+    try {
+      session = await deps.verifier.verify(extractBearer(request.headers.authorization));
+    } catch (error) {
+      failures.recordFailure(request.ip);
+      throw error;
+    }
     const clerkUserId = session.clerkUserId;
     const row = await withUser(deps.db.api, { clerkUserId }, async (client) => {
       const existing = await client.query<{
@@ -135,7 +145,8 @@ export async function idempotent<T extends object>(
   if (key.length < 8 || key.length > 100) {
     throw new AppError("validation_failed", "Idempotency-Key must be 8 to 100 characters.");
   }
-  const route = `${request.method} ${request.routeOptions.url ?? request.url}`;
+  // The concrete path, not the route template: a key reused on another task must not replay this one.
+  const route = `${request.method} ${request.url.split("?")[0]}`;
   // Serialise concurrent requests carrying the same key.
   await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`${auth.userId}:${key}`]);
   const stored = await client.query<{ route: string; status_code: number; response: T }>(

@@ -61,6 +61,10 @@ const EnvSchema = z.object({
   // HTTP
   CORS_ORIGINS: csv,
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(240),
+  // Failed sign-ins (missing, forged or expired tokens) per client address per minute.
+  // Shown on the public privacy and account-deletion pages. Set before publishing.
+  SUPPORT_EMAIL: z.preprocess((value) => (value === "" ? undefined : value), z.email().optional()),
+  AUTH_FAILURES_PER_MINUTE: z.coerce.number().int().min(1).default(30),
   TRUST_PROXY: z
     .enum(["true", "false"])
     .default("false")

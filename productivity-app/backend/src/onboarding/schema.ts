@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { displayName } from "../lib/text.ts";
 import { TIME_PATTERN, isValidTimeZone, toMinutes } from "../lib/time.ts";
 
 export const SECTIONS = [
@@ -48,7 +49,7 @@ export const ACTIVITY_KEYS = ["studying", "exercise", "reading", "skill", "quiet
 export const AGE_RANGES = ["13-15", "16-17", "18-24", "25-34", "35-44", "45-54", "55+"] as const;
 
 export const ProfileAnswers = z.object({
-  displayName: text(60),
+  displayName: displayName,
   ageRange: z.enum(AGE_RANGES),
   timeZone: z.string().refine(isValidTimeZone, "Choose a valid time zone."),
   avatarUrl: z.url({ protocol: /^https$/ }).max(500).optional(),

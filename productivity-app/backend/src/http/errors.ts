@@ -8,6 +8,8 @@ export type ErrorCode =
   | "validation_failed"
   | "conflict"
   | "rate_limited"
+  | "payload_too_large"
+  | "unsupported_media_type"
   | "unprocessable"
   | "ai_unavailable"
   | "service_unavailable"
@@ -20,6 +22,8 @@ const STATUS: Record<ErrorCode, number> = {
   validation_failed: 400,
   conflict: 409,
   rate_limited: 429,
+  payload_too_large: 413,
+  unsupported_media_type: 415,
   unprocessable: 422,
   ai_unavailable: 503,
   service_unavailable: 503,
@@ -61,12 +65,34 @@ export interface ErrorBody {
   error: { code: ErrorCode; message: string; details: ErrorDetail[]; requestId: string };
 }
 
+const PG_CLIENT_ERRORS: Record<string, () => AppError> = {
+  "23505": () => new AppError("conflict", "That item already exists."),
+  "23503": () => new AppError("validation_failed", "That refers to something that doesn't exist."),
+  "22021": () => new AppError("validation_failed", "The request contains characters that can't be stored."),
+  "22P05": () => new AppError("validation_failed", "The request contains characters that can't be stored."),
+  "22003": () => new AppError("validation_failed", "A number in the request is out of range."),
+  "22007": () => new AppError("validation_failed", "A date in the request isn't valid."),
+  "22008": () => new AppError("validation_failed", "A date in the request is out of range."),
+};
+
+function isPgError(error: unknown): error is { code: string } {
+  return typeof error === "object" && error !== null && typeof (error as { code?: unknown }).code === "string" && /^[0-9A-Z]{5}$/.test((error as { code: string }).code);
+}
+
 export function errorHandler(error: FastifyError | Error, request: FastifyRequest, reply: FastifyReply) {
   let appError: AppError;
   if (error instanceof AppError) {
     appError = error;
   } else if (error instanceof ZodError) {
     appError = fromZod(error);
+  } else if (isPgError(error) && PG_CLIENT_ERRORS[error.code]) {
+    // Database rejections caused by the request (a duplicate client id, a NUL byte,
+    // a number out of range) are the client's mistake, not a server failure.
+    appError = PG_CLIENT_ERRORS[error.code]!();
+  } else if ("statusCode" in error && error.statusCode === 413) {
+    appError = new AppError("payload_too_large", "That request is too large.");
+  } else if ("statusCode" in error && error.statusCode === 415) {
+    appError = new AppError("unsupported_media_type", "Send JSON with Content-Type: application/json.");
   } else if ("statusCode" in error && error.statusCode === 429) {
     appError = new AppError("rate_limited", "Too many requests. Try again shortly.");
   } else if ("validation" in error && error.validation) {

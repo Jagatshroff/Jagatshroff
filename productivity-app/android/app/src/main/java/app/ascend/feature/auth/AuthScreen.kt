@@ -31,6 +31,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import app.ascend.BuildConfig
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
@@ -94,6 +96,8 @@ fun AuthScreen(startWithSignUp: Boolean, onBack: () -> Unit, vm: AuthViewModel =
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val uri = LocalUriHandler.current
+            QuietButton("How Ascend uses your data", { uri.openUri(BuildConfig.PRIVACY_POLICY_URL) }, Modifier.fillMaxWidth())
         }
     }
 }

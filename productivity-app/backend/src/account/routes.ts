@@ -83,6 +83,12 @@ export function accountRoutes(app: FastifyInstance, deps: AppDeps) {
         [auth.userId],
       );
       out.premium_entitlements = premium.rows;
+      // Names you reported: what you sent, not who the other person is.
+      const reports = await client.query(
+        "SELECT reported_name, reason, created_at FROM leaderboard_name_reports WHERE reporter_user_id = $1",
+        [auth.userId],
+      );
+      out.leaderboard_name_reports = reports.rows;
       const decrypt = (value: Buffer | null) => (value ? deps.cipher.decrypt(value, auth.userId) : null);
       const goals = await client.query<{ id: string; label_ciphertext: Buffer; approach: string; daily_limit: number | null; started_on: string; status: string }>(
         "SELECT * FROM behaviour_goals WHERE user_id = $1",

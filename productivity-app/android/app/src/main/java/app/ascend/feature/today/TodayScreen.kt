@@ -27,7 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ascend.core.network.RoutineActivity
 import app.ascend.core.util.Dates
-import app.ascend.core.util.minutesLabel
+import app.ascend.core.util.shortMinutes
 import app.ascend.designsystem.EmptyState
 import app.ascend.designsystem.ErrorNotice
 import app.ascend.designsystem.InfoNotice
@@ -78,10 +78,11 @@ fun TodayScreen(displayName: String?, onOpen: (String) -> Unit, onStartFocus: (S
                             )
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Stat("Focus today", minutesLabel(d.focusMinutesToday))
-                        Stat("This week", minutesLabel(d.focusMinutesThisWeek))
-                        Stat("Points", "${d.points}")
+                    // Equal columns with short durations, so the three numbers never run together on narrow phones.
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Stat("Focus today", shortMinutes(d.focusMinutesToday), Modifier.weight(1f))
+                        Stat("This week", shortMinutes(d.focusMinutesThisWeek), Modifier.weight(1f))
+                        Stat("Points", "${d.points}", Modifier.weight(1f))
                     }
                 }
             }
