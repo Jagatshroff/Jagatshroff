@@ -88,6 +88,9 @@ android {
             if (project.hasProperty("ascend.screenshots")) {
                 test.systemProperty("ascend.screenshots", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
             }
+            // Live end-to-end run against a real backend and Clerk test user (see docs/TESTING.md):
+            // -Pascend.e2e=<path to a properties file outside the repo>. Skipped otherwise.
+            (project.findProperty("ascend.e2e") as String?)?.let { test.systemProperty("ascend.e2e", it) }
         }
     }
 }

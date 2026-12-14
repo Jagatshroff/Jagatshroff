@@ -1,5 +1,6 @@
 package app.ascend.feature.attention
 
+import app.ascend.core.util.plural
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -91,7 +92,7 @@ private fun Practice(exercise: Exercise, minutes: Int, onDone: () -> Unit) {
                 Text("Done.", style = MaterialTheme.typography.titleMedium)
                 if (exercise == Exercise.Anchor) {
                     Text(
-                        if (drifts == 0) "You didn't notice any drifting. That's fine too." else "You noticed your mind wander $drifts time(s) and came back each time. That's the practice working.",
+                        if (drifts == 0) "You didn't notice any drifting. That's fine too." else "You noticed your mind wander ${plural(drifts, "time", "times")} and came back each time. That's the practice working.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

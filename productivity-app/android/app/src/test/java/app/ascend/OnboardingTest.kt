@@ -69,4 +69,14 @@ class OnboardingTest {
         assertEquals(450, SectionCheck.minutes("07:30"))
         assertEquals(0, SectionCheck.minutes("bad"))
     }
+
+    @Test fun activitiesSendWhatTheSteppersShow() {
+        // Untouched steppers show 30 min and 3 a week, so that is what the planner gets.
+        val json = OnboardingViewModel.encode(Section.Activities, Answers(activities = ActivitiesAnswers(listOf(Activity("exercise", "Exercise")))))
+        val sent = ApiJson.decodeFromJsonElement(ActivitiesAnswers.serializer(), json).selected.single()
+        assertEquals(Activity.DEFAULT_MINUTES, sent.minutesPerSession)
+        assertEquals(Activity.DEFAULT_PER_WEEK, sent.sessionsPerWeek)
+        val chosen = OnboardingViewModel.encode(Section.Activities, Answers(activities = ActivitiesAnswers(listOf(Activity("exercise", "Exercise", minutesPerSession = 45, sessionsPerWeek = 5)))))
+        assertEquals(45, ApiJson.decodeFromJsonElement(ActivitiesAnswers.serializer(), chosen).selected.single().minutesPerSession)
+    }
 }

@@ -46,3 +46,6 @@ fun shortMinutes(minutes: Int): String = when {
 }
 
 fun percent(value: Double?): String = value?.let { "${(it * 100).toInt()}%" } ?: "—"
+
+/** "1 day", "3 days": a count with the right word. */
+fun plural(count: Int, one: String, many: String) = "$count ${if (count == 1) one else many}"

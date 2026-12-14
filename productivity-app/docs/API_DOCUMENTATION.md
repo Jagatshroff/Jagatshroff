@@ -80,7 +80,7 @@ Base URL: your deployment, e.g. `https://api.example.com`. All endpoints except 
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/v1/challenges` · POST `/v1/challenges/:id/join` · `/leave` | progress computed from logged data |
-| GET | `/v1/leaderboard?limit&offset` | all-time; hidden users excluded; your own rank always returned. Each entry has an opaque `entryId` and `nameHidden`; your own row also has `hiddenFromOthers` |
+| GET | `/v1/leaderboard?limit&offset` | all-time; hidden users excluded; your own rank is returned once you have points (`me.rank` is null before your first point). Each entry has an opaque `entryId` and `nameHidden`; your own row also has `hiddenFromOthers` |
 | POST | `/v1/leaderboard/reports` | body `{entryId, reason}`, reason one of `offensive`, `impersonation`, `spam`, `other`. 204 on success, 404 for an unknown entry, 400 for your own. The name is hidden from you at once, and from everyone after three reports of the same name |
 | GET | `/v1/reports/week|month?date` | totals, comparisons (only when the previous period has data), insights with evidence and confidence |
 | GET | `/v1/dashboard` | today's counts, focus minutes, points |

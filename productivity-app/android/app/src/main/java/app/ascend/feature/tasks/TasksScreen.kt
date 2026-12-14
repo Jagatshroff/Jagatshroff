@@ -1,5 +1,6 @@
 package app.ascend.feature.tasks
 
+import app.ascend.core.util.plural
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ascend.core.data.TaskInstanceEntity
 import app.ascend.core.util.Dates
+import app.ascend.designsystem.AddButton
 import app.ascend.designsystem.DateDialog
 import app.ascend.designsystem.DaysPicker
 import app.ascend.designsystem.EmptyState
@@ -85,7 +87,7 @@ fun TasksScreen(onStartFocus: (String, String) -> Unit, vm: TasksViewModel = hil
             IconButton(onClick = { vm.refresh() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh") }
         },
         floatingAction = {
-            ExtendedFloatingActionButton(onClick = { editing = true }, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text("New task") })
+            AddButton("New task", onClick = { editing = true })
         },
     ) {
         if (searching) {
@@ -112,7 +114,7 @@ fun TasksScreen(onStartFocus: (String, String) -> Unit, vm: TasksViewModel = hil
                 FilterChip(selected = ui.filters.hideDone, onClick = { vm.setFilters { copy(hideDone = !hideDone) } }, label = { Text("Hide done") })
             }
         }
-        if (ui.pendingChanges > 0) item { InfoNotice("${ui.pendingChanges} change(s) saved on this phone, waiting to sync.") }
+        if (ui.pendingChanges > 0) item { InfoNotice("${plural(ui.pendingChanges, "change", "changes")} saved on this phone, waiting to sync.") }
         ui.error?.let { item { ErrorNotice(it, onRetry = { vm.refresh() }) } }
 
         val results = ui.searchResults

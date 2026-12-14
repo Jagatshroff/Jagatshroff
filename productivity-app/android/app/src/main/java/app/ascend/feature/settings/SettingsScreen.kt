@@ -1,5 +1,6 @@
 package app.ascend.feature.settings
 
+import app.ascend.core.util.plural
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -231,7 +232,7 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit, onOpenPremium: (
             title = { Text("Sign out?") },
             text = {
                 Text(
-                    if (pending > 0) "$pending change(s) made offline haven't synced yet and will be lost if you sign out now."
+                    if (pending > 0) "${plural(pending, "change", "changes")} made offline ${if (pending == 1) "hasn't" else "haven't"} synced yet and will be lost if you sign out now."
                     else "Your data stays in your account. Anything saved on this phone is cleared.",
                 )
             },

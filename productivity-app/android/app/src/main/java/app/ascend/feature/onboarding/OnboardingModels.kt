@@ -91,7 +91,13 @@ val ACTIVITY_KEYS = linkedMapOf(
     val goalCategory: String? = null,
     val minutesPerSession: Int? = null,
     val sessionsPerWeek: Int? = null,
-)
+) {
+    companion object {
+        /** What the steppers show before the person changes them, and what is then sent. */
+        const val DEFAULT_MINUTES = 30
+        const val DEFAULT_PER_WEEK = 3
+    }
+}
 @Serializable data class ActivitiesAnswers(val selected: List<Activity> = emptyList())
 
 @Serializable data class RoutineStyleAnswers(val feel: String = "moderate", val blocks: String = "mixed")

@@ -14,8 +14,11 @@ sealed interface AuthState {
 /** Outcome of one step of a sign-in, sign-up or reset flow. */
 sealed interface AuthStep {
     data object Done : AuthStep
-    /** A code was sent to the email address; call the matching verify function. */
-    data class CodeSent(val email: String) : AuthStep
+    /**
+     * A code was sent to the email address; call the matching verify function. [newDevice] is
+     * true when Clerk asks to confirm a sign-in from a device it hasn't seen (Client Trust).
+     */
+    data class CodeSent(val email: String, val newDevice: Boolean = false) : AuthStep
     /** The account has a second factor that this build doesn't support yet. */
     data object SecondFactorRequired : AuthStep
     data class Error(val message: String, val field: String? = null) : AuthStep
@@ -37,7 +40,10 @@ interface AuthRepository {
     val state: Flow<AuthState>
     suspend fun signInWithPassword(email: String, password: String): AuthStep
     suspend fun startEmailCodeSignIn(email: String): AuthStep
+    /** Verifies a sign-in code: an email-code sign-in, or the new-device check after a password. */
     suspend fun verifySignInCode(code: String): AuthStep
+    /** Sends the pending sign-in code again: the same kind of code that was sent last. */
+    suspend fun resendSignInCode(email: String): AuthStep
     suspend fun signUp(email: String, password: String, firstName: String): AuthStep
     suspend fun verifySignUpCode(code: String): AuthStep
     suspend fun resendSignUpCode(): AuthStep

@@ -105,7 +105,7 @@ class AuthViewModel @Inject constructor(private val auth: AuthRepository) : View
             val s = _ui.value
             val step = when (s.stage) {
                 AuthStage.VerifySignUp -> auth.resendSignUpCode()
-                AuthStage.VerifySignIn -> auth.startEmailCodeSignIn(s.email.trim())
+                AuthStage.VerifySignIn -> auth.resendSignInCode(s.email.trim())
                 AuthStage.ResetCode -> auth.startPasswordReset(s.email.trim())
                 else -> return@launch
             }
@@ -118,11 +118,16 @@ class AuthViewModel @Inject constructor(private val auth: AuthRepository) : View
 
 /** Moves the form to the next stage for a Clerk result. Pure, so it is unit tested. */
 fun AuthUi.applyStep(step: AuthStep): AuthUi = when (step) {
-    AuthStep.Done -> copy(busy = false, password = "", newPassword = "", code = "")
+    // Back to a clean form: after signing out, "Sign in" starts fresh rather than on an old code screen.
+    AuthStep.Done -> copy(busy = false, password = "", newPassword = "", code = "", firstName = "", stage = AuthStage.Form, info = null, error = null)
     is AuthStep.CodeSent -> copy(
         busy = false,
         code = "",
-        info = "We sent a 6-digit code to ${step.email}.",
+        info = if (step.newDevice) {
+            "This is a new device for your account, so we sent a 6-digit code to ${step.email} to confirm it's you."
+        } else {
+            "We sent a 6-digit code to ${step.email}."
+        },
         stage = when (mode) {
             AuthMode.SignUp -> AuthStage.VerifySignUp
             AuthMode.Reset -> AuthStage.ResetCode

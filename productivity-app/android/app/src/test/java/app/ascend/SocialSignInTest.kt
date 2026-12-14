@@ -51,6 +51,7 @@ private class FakeAuth(
     override suspend fun signInWithPassword(email: String, password: String) = AuthStep.Done
     override suspend fun startEmailCodeSignIn(email: String) = AuthStep.Done
     override suspend fun verifySignInCode(code: String) = AuthStep.Done
+    override suspend fun resendSignInCode(email: String) = AuthStep.CodeSent(email)
     override suspend fun signUp(email: String, password: String, firstName: String) = AuthStep.Done
     override suspend fun verifySignUpCode(code: String) = AuthStep.Done
     override suspend fun resendSignUpCode() = AuthStep.Done

@@ -1,5 +1,7 @@
 package app.ascend.feature.today
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +33,7 @@ import app.ascend.core.util.shortMinutes
 import app.ascend.designsystem.EmptyState
 import app.ascend.designsystem.ErrorNotice
 import app.ascend.designsystem.InfoNotice
+import app.ascend.designsystem.LoadingBlock
 import app.ascend.designsystem.Panel
 import app.ascend.designsystem.ProgressRing
 import app.ascend.designsystem.ScreenFrame
@@ -46,6 +49,11 @@ fun TodayScreen(displayName: String?, onOpen: (String) -> Unit, onStartFocus: (S
     val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
+    // Coming back to Today (from another tab, or to the app) shows what changed elsewhere.
+    LifecycleResumeEffect(vm) {
+        vm.onResume()
+        onPauseOrDispose { }
+    }
 
     ScreenFrame(
         title = Dates.long(ui.date),
@@ -90,7 +98,10 @@ fun TodayScreen(displayName: String?, onOpen: (String) -> Unit, onStartFocus: (S
 
         item { SectionLabel("Next up") }
         val next = nextUp(ui.tasks)
-        if (next.isEmpty()) {
+        if (next.isEmpty() && ui.loading && ui.tasks.isEmpty()) {
+            // Don't claim "No tasks today" before today's tasks have loaded.
+            item { LoadingBlock(Modifier.height(144.dp)) }
+        } else if (next.isEmpty()) {
             item {
                 EmptyState(
                     if (ui.tasks.isEmpty()) "No tasks today" else "All tasks done",

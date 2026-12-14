@@ -7,6 +7,7 @@ Built on 14 December 2026 from this branch. Version name `0.1.0`, version code `
 | File | Package | Signed | Points at | Use it for |
 | --- | --- | --- | --- | --- |
 | `ascend-0.1.0-debug.apk` | `app.ascend.debug` | debug key | API `http://10.0.2.2:8080/` (an emulator's view of your computer), Clerk development instance | Installing on an emulator with the API running locally (`docker compose up`) |
+| `ascend-0.1.0-debug-usb.apk` | `app.ascend.debug` | debug key | API `http://localhost:8080/`, Clerk development instance | A real phone on USB: run the API on your computer, then `adb reverse tcp:8080 tcp:8080` (see [TESTING](TESTING.md#trying-a-debug-build-on-a-phone)) |
 | `ascend-0.1.0-release-unsigned.apk` | `app.ascend` | no | `https://localhost/` (no server), Clerk development instance | Checking the release pipeline: R8 shrinking, resources, size. Not installable until signed |
 | `ascend-0.1.0-release-unsigned.aab` | `app.ascend` | no | as above | The same, as a Play bundle |
 
@@ -16,8 +17,9 @@ The release files are deliberately not a shippable release: Ascend has no hosted
 
 ## Checks run on these builds
 
-- Backend: typecheck and 199 tests (15 files, including the 72-test security suite) pass against PostgreSQL 16; `npm audit` finds 0 vulnerabilities.
-- Android: 79 unit and Robolectric tests pass; lint has 0 errors.
+- Backend: typecheck and 200 tests (15 files, including the 72-test security suite) pass against PostgreSQL 16; `npm audit` finds 0 vulnerabilities.
+- Android: 85 unit and Robolectric tests pass (the live end-to-end run is skipped unless asked for); lint has 0 errors.
+- Live end-to-end run (14 December): the real app signed in to the Clerk development instance as a test user and used every feature against a local API. It passed; see [TESTING](TESTING.md#live-end-to-end-run).
 - The release APK and AAB build with R8 and resource shrinking: APK 65 MB, AAB 34 MB, debug APK 158 MB.
 - Package names and versions checked with `aapt2`; the debug APK's signature verified with `apksigner`.
 - The unpacked APKs and AAB were searched for Clerk secret keys, private keys, founder-code patterns and server variable names: none found. The only Clerk value inside is the publishable key, which is public by design.

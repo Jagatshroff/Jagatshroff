@@ -1,5 +1,6 @@
 package app.ascend.feature.cycle
 
+import app.ascend.core.util.plural
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -206,8 +207,8 @@ fun CycleScreen(onBack: () -> Unit, vm: CycleViewModel = hiltViewModel()) {
                         SectionLabel("Last 30 days")
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Stat("Resisted", percent(i.resistanceRate))
-                            Stat("Since last lapse", i.daysSinceLastLapse?.let { "$it days" } ?: "—")
-                            Stat("Longest run", "${i.longestLapseFreeDays} days")
+                            Stat("Since last lapse", i.daysSinceLastLapse?.let { plural(it, "day", "days") } ?: "—")
+                            Stat("Longest run", plural(i.longestLapseFreeDays, "day", "days"))
                         }
                         i.messages.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     }

@@ -1,5 +1,6 @@
 package app.ascend.focus.ui
 
+import app.ascend.core.util.plural
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -174,11 +175,11 @@ private fun LazyListScope.finished(s: ActiveFocus, vm: FocusViewModel) {
                 else "You focused for ${minutesLabel(maxOf(1, s.elapsedSeconds(System.currentTimeMillis()) / 60))}. That still counts.",
                 style = MaterialTheme.typography.bodyLarge,
             )
-            if (s.blockedAttempts > 0) Text("You reached for a paused app ${s.blockedAttempts} time(s).", style = MaterialTheme.typography.bodyMedium)
+            if (s.blockedAttempts > 0) Text("You reached for a paused app ${plural(s.blockedAttempts, "time", "times")}.", style = MaterialTheme.typography.bodyMedium)
             SectionLabel("How focused did you feel?")
             SingleChoice((1..5).toList(), s.reflection, { listOf("", "Scattered", "Distracted", "Okay", "Focused", "Deep")[it] }, vm::reflect)
             if (!s.startSynced || !s.finishSynced) {
-                Text("Saved on this phone. It'll sync when you're online.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Saved on this phone. It syncs to your account automatically, even if you're offline now.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             PrimaryButton("Done", vm::dismiss, Modifier.fillMaxWidth())
         }
@@ -293,4 +294,3 @@ private fun modeDescription(mode: FocusMode) = when (mode) {
     FocusMode.Attention -> "A short attention practice."
 }
 
-private fun plural(count: Int, one: String, many: String) = "$count ${if (count == 1) one else many}"

@@ -328,8 +328,8 @@ private fun LazyListScope.activities(a: Answers, vm: OnboardingViewModel) {
             } else {
                 Text(act.label, style = MaterialTheme.typography.titleMedium)
             }
-            Stepper("Minutes per session", act.minutesPerSession ?: 30, { v -> update { copy(minutesPerSession = v) } }, 10..180, step = 5)
-            Stepper("Times per week", act.sessionsPerWeek ?: 3, { v -> update { copy(sessionsPerWeek = v) } }, 1..7)
+            Stepper("Minutes per session", act.minutesPerSession ?: Activity.DEFAULT_MINUTES, { v -> update { copy(minutesPerSession = v) } }, 10..180, step = 5)
+            Stepper("Times per week", act.sessionsPerWeek ?: Activity.DEFAULT_PER_WEEK, { v -> update { copy(sessionsPerWeek = v) } }, 1..7)
         }
     }
 }
@@ -338,13 +338,13 @@ private fun LazyListScope.routineStyle(a: Answers, vm: OnboardingViewModel) {
     item {
         SectionLabel("How structured should your days feel?")
         SingleChoice(listOf("flexible", "moderate", "structured"), a.routineStyle.feel, {
-            when (it) { "flexible" -> "Loose"; "moderate" -> "Balanced"; else -> "Structured" }
+            feelLabel(it)
         }, { v -> vm.edit { copy(routineStyle = routineStyle.copy(feel = v)) } })
     }
     item {
         SectionLabel("Do you prefer fixed times or flexible blocks?")
         SingleChoice(listOf("fixed", "flexible", "mixed"), a.routineStyle.blocks, {
-            when (it) { "fixed" -> "Fixed times"; "flexible" -> "Flexible"; else -> "A mix" }
+            blocksLabel(it)
         }, { v -> vm.edit { copy(routineStyle = routineStyle.copy(blocks = v)) } })
     }
 }
@@ -413,10 +413,13 @@ private fun summary(section: Section, a: Answers): String = when (section) {
     Section.Goals -> a.goals.selected.joinToString { it.label } + (a.goals.primary?.let { " · top: ${it.label}" } ?: "")
     Section.Availability -> "${minutesLabel(a.availability.dailyMinutes)} a day · ${a.availability.preferredWindows.joinToString { WINDOWS[it] ?: it }}"
     Section.Activities -> a.activities.selected.joinToString { it.label }
-    Section.RoutineStyle -> "${a.routineStyle.feel}, ${a.routineStyle.blocks} blocks"
+    Section.RoutineStyle -> "${feelLabel(a.routineStyle.feel)} · ${blocksLabel(a.routineStyle.blocks)}"
     Section.Challenges -> a.challenges.areas.joinToString { CHALLENGE_AREAS[it] ?: it }.ifEmpty { "None chosen" }
     Section.Notifications -> listOfNotNull(
         "tasks".takeIf { a.notifications.tasks }, "routines".takeIf { a.notifications.routines },
         "habits".takeIf { a.notifications.habits }, "focus".takeIf { a.notifications.focus },
     ).joinToString().ifEmpty { "No reminders" }
 }
+
+private fun feelLabel(feel: String) = when (feel) { "flexible" -> "Loose"; "moderate" -> "Balanced"; else -> "Structured" }
+private fun blocksLabel(blocks: String) = when (blocks) { "fixed" -> "Fixed times"; "flexible" -> "Flexible"; else -> "A mix" }

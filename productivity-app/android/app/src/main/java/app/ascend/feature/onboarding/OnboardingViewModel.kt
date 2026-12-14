@@ -151,7 +151,18 @@ class OnboardingViewModel @Inject constructor(private val api: AscendApi) : View
                 AvailabilityAnswers.serializer(),
                 if (a.availability.varies) a.availability else a.availability.copy(perDayMinutes = null),
             )
-            Section.Activities -> ApiJson.encodeToJsonElement(ActivitiesAnswers.serializer(), a.activities)
+            // Send the session length and count the steppers show, even when left untouched.
+            Section.Activities -> ApiJson.encodeToJsonElement(
+                ActivitiesAnswers.serializer(),
+                ActivitiesAnswers(
+                    a.activities.selected.map {
+                        it.copy(
+                            minutesPerSession = it.minutesPerSession ?: Activity.DEFAULT_MINUTES,
+                            sessionsPerWeek = it.sessionsPerWeek ?: Activity.DEFAULT_PER_WEEK,
+                        )
+                    },
+                ),
+            )
             Section.RoutineStyle -> ApiJson.encodeToJsonElement(RoutineStyleAnswers.serializer(), a.routineStyle)
             Section.Challenges -> ApiJson.encodeToJsonElement(ChallengesAnswers.serializer(), a.challenges)
             Section.Notifications -> ApiJson.encodeToJsonElement(NotificationsAnswers.serializer(), a.notifications)

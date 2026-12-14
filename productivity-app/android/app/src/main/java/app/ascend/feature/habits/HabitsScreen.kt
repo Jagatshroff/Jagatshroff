@@ -36,6 +36,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ascend.core.network.Habit
 import app.ascend.core.util.Dates
+import app.ascend.designsystem.AddButton
 import app.ascend.designsystem.DaysPicker
 import app.ascend.designsystem.EmptyState
 import app.ascend.designsystem.ErrorNotice
@@ -60,7 +61,7 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
     ScreenFrame(
         title = "Habits",
         snackbar = snackbar,
-        floatingAction = { ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text("New habit") }) },
+        floatingAction = { AddButton("New habit", onClick = { creating = true }) },
     ) {
         if (ui.loading) item { LoadingBlock() }
         ui.error?.let { item { ErrorNotice(it, onRetry = { vm.load() }) } }

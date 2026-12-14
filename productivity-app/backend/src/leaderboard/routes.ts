@@ -110,7 +110,12 @@ export function leaderboardRoutes(app: FastifyInstance, deps: AppDeps) {
             ...(isCurrentUser ? { hiddenFromOthers: row.display_name === null } : {}),
           };
         }),
-        me: { points, rank: await rankOf(client, auth.userId, points, query.scope), visible: visible.rows[0]?.leaderboard_visible ?? true },
+        // No points yet means no place on the board: rank is null rather than "#1 of 0".
+        me: {
+          points,
+          rank: points > 0 ? await rankOf(client, auth.userId, points, query.scope) : null,
+          visible: visible.rows[0]?.leaderboard_visible ?? true,
+        },
       };
     });
   });

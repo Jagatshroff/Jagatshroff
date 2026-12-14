@@ -47,6 +47,7 @@ import app.ascend.core.network.ProgressBody
 import app.ascend.core.network.apiCall
 import app.ascend.core.network.failure
 import app.ascend.core.util.Dates
+import app.ascend.designsystem.AddButton
 import app.ascend.designsystem.DateDialog
 import app.ascend.designsystem.EmptyState
 import app.ascend.designsystem.ErrorNotice
@@ -110,7 +111,7 @@ fun GoalsScreen(onBack: () -> Unit, vm: GoalsViewModel = hiltViewModel()) {
 
     ScreenFrame(
         "Goals", onBack = onBack, snackbar = snackbar,
-        floatingAction = { ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text("New goal") }) },
+        floatingAction = { AddButton("New goal", onClick = { creating = true }) },
     ) {
         if (ui.loading) item { LoadingBlock() }
         ui.error?.let { item { ErrorNotice(it, onRetry = { vm.load() }) } }

@@ -58,6 +58,13 @@ class TodayViewModel @Inject constructor(
 
     init { refresh() }
 
+    private var resumedBefore = false
+
+    /** The first resume is the screen opening, which [init] already loads for; later ones reload. */
+    fun onResume() {
+        if (resumedBefore) refresh() else resumedBefore = true
+    }
+
     fun refresh() = viewModelScope.launch {
         state.update { it.copy(loading = true, error = null) }
         val taskResult = tasks.refresh(today.toString(), today.toString())

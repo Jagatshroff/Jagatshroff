@@ -120,7 +120,8 @@ fun LeaderboardScreen(onBack: () -> Unit, vm: LeaderboardViewModel = hiltViewMod
                 Panel {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Stat("Your points", "${me.points}")
-                        Stat("Your rank", me.rank?.let { "#$it of ${board.total}" } ?: "—")
+                        // A hidden account isn't counted in the total, so never show a rank past it.
+                        Stat("Your rank", me.rank?.let { "#$it of ${maxOf(board.total, it)}" } ?: "—")
                     }
                     if (!me.visible) InfoNotice("You're hidden from the leaderboard. Others can't see you; change this in Settings.")
                     if (board.entries.any { it.isCurrentUser && it.hiddenFromOthers }) {

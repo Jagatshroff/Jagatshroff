@@ -3,6 +3,7 @@ package app.ascend.core.auth
 import android.content.Context
 import app.ascend.BuildConfig
 import com.clerk.api.Clerk
+import com.clerk.api.auth.types.MfaType
 import com.clerk.api.auth.types.VerificationType
 import com.clerk.api.network.model.error.ClerkErrorResponse
 import com.clerk.api.network.serialization.ClerkResult
@@ -11,8 +12,10 @@ import com.clerk.api.session.GetTokenOptions
 import com.clerk.api.signin.SignIn
 import com.clerk.api.signin.resetPassword
 import com.clerk.api.signin.sendCode
+import com.clerk.api.signin.sendMfaEmailCode
 import com.clerk.api.signin.sendResetPasswordEmailCode
 import com.clerk.api.signin.verifyCode
+import com.clerk.api.signin.verifyMfaCode
 import com.clerk.api.signup.SignUp
 import com.clerk.api.signup.update
 import com.clerk.api.sso.OAuthProvider
@@ -26,6 +29,8 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @Singleton
 class ClerkAuthRepository @Inject constructor(@ApplicationContext private val context: Context) : AuthRepository {
@@ -58,24 +63,35 @@ class ClerkAuthRepository @Inject constructor(@ApplicationContext private val co
     private var pendingSignIn: SignIn? = null
     private var pendingSignUp: SignUp? = null
 
-    override suspend fun signInWithPassword(email: String, password: String): AuthStep =
-        Clerk.auth.signInWithPassword {
+    override suspend fun signInWithPassword(email: String, password: String): AuthStep {
+        afterSignOut()
+        return Clerk.auth.signInWithPassword {
             identifier = email.trim()
             this.password = password
         }.toStep { signIn -> signIn.outcome() }
+    }
 
-    override suspend fun startEmailCodeSignIn(email: String): AuthStep =
-        Clerk.auth.signInWithOtp { this.email = email.trim() }.toStep { signIn ->
+    override suspend fun startEmailCodeSignIn(email: String): AuthStep {
+        afterSignOut()
+        return Clerk.auth.signInWithOtp { this.email = email.trim() }.toStep { signIn ->
             pendingSignIn = signIn
             AuthStep.CodeSent(email.trim())
         }
+    }
 
     override suspend fun verifySignInCode(code: String): AuthStep {
         val signIn = pendingSignIn ?: Clerk.auth.currentSignIn ?: return AuthStep.Error("Start again: the sign-in expired.")
-        return signIn.verifyCode(code.trim()).toStep { it.outcome() }
+        val verified = if (signIn.awaitsSecondFactor) signIn.verifyMfaCode(code.trim(), MfaType.EMAIL_CODE) else signIn.verifyCode(code.trim())
+        return verified.toStep { it.outcome() }
+    }
+
+    override suspend fun resendSignInCode(email: String): AuthStep {
+        val signIn = pendingSignIn ?: Clerk.auth.currentSignIn
+        return if (signIn != null && signIn.awaitsSecondFactor) signIn.emailSecondFactor() else startEmailCodeSignIn(email)
     }
 
     override suspend fun signUp(email: String, password: String, firstName: String): AuthStep {
+        afterSignOut()
         val created = Clerk.auth.signUp {
             this.email = email.trim()
             this.password = password
@@ -109,13 +125,15 @@ class ClerkAuthRepository @Inject constructor(@ApplicationContext private val co
         }
     }
 
-    override suspend fun startPasswordReset(email: String): AuthStep =
-        Clerk.auth.signIn { this.email = email.trim() }.toStep { signIn ->
+    override suspend fun startPasswordReset(email: String): AuthStep {
+        afterSignOut()
+        return Clerk.auth.signIn { this.email = email.trim() }.toStep { signIn ->
             signIn.sendResetPasswordEmailCode().toStep { prepared ->
                 pendingSignIn = prepared
                 AuthStep.CodeSent(email.trim())
             }
         }
+    }
 
     override suspend fun completePasswordReset(code: String, newPassword: String): AuthStep {
         val signIn = pendingSignIn ?: return AuthStep.Error("Start again: the reset expired.")
@@ -131,6 +149,7 @@ class ClerkAuthRepository @Inject constructor(@ApplicationContext private val co
     }
 
     override suspend fun signInWith(provider: SocialProvider): AuthStep {
+        afterSignOut()
         val result = when {
             // Google's own account picker when the instance has a One Tap client ID; otherwise a browser tab.
             provider == SocialProvider.Google && Clerk.isGoogleOneTapEnabled -> Clerk.auth.signInWithGoogleOneTap(transferable = true)
@@ -177,10 +196,21 @@ class ClerkAuthRepository @Inject constructor(@ApplicationContext private val co
         SocialProvider.Apple -> OAuthProvider.APPLE
     }
 
+    /**
+     * Held while signing out. Clerk replaces its client in the background after the session
+     * ends; a sign-in started before that finishes is created on one client and continued on
+     * another ("No sign in was found"). Every sign-in step waits for it first.
+     */
+    private val signingOut = Mutex()
+
+    private suspend fun afterSignOut() = signingOut.withLock { }
+
     override suspend fun signOut() {
-        if (configured) Clerk.auth.signOut()
-        pendingSignIn = null
-        pendingSignUp = null
+        signingOut.withLock {
+            pendingSignIn = null
+            pendingSignUp = null
+            if (configured) Clerk.auth.signOut()
+        }
     }
 
     override suspend fun sessionToken(forceRefresh: Boolean): String? {
@@ -189,11 +219,25 @@ class ClerkAuthRepository @Inject constructor(@ApplicationContext private val co
         return (result as? ClerkResult.Success)?.value
     }
 
-    private fun SignIn.outcome(): AuthStep = when (status) {
+    private suspend fun SignIn.outcome(): AuthStep = when (status) {
         SignIn.Status.COMPLETE -> AuthStep.Done
-        SignIn.Status.NEEDS_SECOND_FACTOR, SignIn.Status.NEEDS_CLIENT_TRUST -> AuthStep.SecondFactorRequired
+        // A password sign-in on a new device (Client Trust), or an account with email codes as its
+        // second factor: Clerk emails a code. Other second factors aren't supported yet.
+        SignIn.Status.NEEDS_SECOND_FACTOR, SignIn.Status.NEEDS_CLIENT_TRUST -> emailSecondFactor()
         SignIn.Status.NEEDS_NEW_PASSWORD -> AuthStep.Error("Choose a new password with “Forgot password”.")
         else -> AuthStep.Error("We couldn't finish signing you in. Try again.")
+    }
+
+    private val SignIn.awaitsSecondFactor: Boolean
+        get() = status == SignIn.Status.NEEDS_SECOND_FACTOR || status == SignIn.Status.NEEDS_CLIENT_TRUST
+
+    private suspend fun SignIn.emailSecondFactor(): AuthStep {
+        val factor = supportedSecondFactors?.firstOrNull { it.strategy == "email_code" } ?: return AuthStep.SecondFactorRequired
+        val newDevice = status == SignIn.Status.NEEDS_CLIENT_TRUST
+        return sendMfaEmailCode(factor.emailAddressId).toStep { prepared ->
+            pendingSignIn = prepared
+            AuthStep.CodeSent(factor.safeIdentifier ?: identifier ?: "your email address", newDevice)
+        }
     }
 
     private inline fun <T : Any> ClerkResult<T, ClerkErrorResponse>.toStep(onSuccess: (T) -> AuthStep): AuthStep = when (this) {

@@ -2,7 +2,7 @@
 
 ## What's covered
 
-### Backend (`backend/test`, Vitest): 199 tests in 15 files
+### Backend (`backend/test`, Vitest): 200 tests in 15 files
 
 - **Unit**: founder code generation, normalisation and hashing (and that words like ADMIN or FOUNDER are refused), combining entitlements, recurrence and local-date maths, the rules planner and plan validation (sleep, commitments, overlaps), points rules, habit statistics (done / partial / skipped / missed), report insights and their confidence, field encryption.
 - **Integration** (real PostgreSQL, both roles, migrations applied fresh):
@@ -30,7 +30,7 @@ Recorded on the 4-CPU development container, API and PostgreSQL on the same mach
 
 This shows one API process handles this mix with headroom. It doesn't prove 50,000 users: that needs a run against production-like infrastructure with realistic traffic. See the scaling notes in [ARCHITECTURE](ARCHITECTURE.md).
 
-### Android (`android/app/src/test`, JUnit + Robolectric): 79 tests in 11 classes, all passing
+### Android (`android/app/src/test`, JUnit + Robolectric): 85 tests in 12 classes, all passing (one is the live run below, skipped unless asked for)
 
 - `FocusSessionTest`: remaining and elapsed time across restarts, finishing capped at the end time, saving and reading a session, blocked-attempt debounce, which packages are blocked, the strict early-exit wait, the clock format.
 - `SyncAndAuthTest`: outbox retry/drop decisions (including 401), sign-in step handling.
@@ -40,6 +40,7 @@ This shows one API process handles this mix with headroom. It doesn't prove 50,0
 - `PremiumTest`: Premium is unknown (so off) until the server answers, an offline check never turns it on, a known answer survives going offline and clears on sign-out, redemption success and the generic rejection, short input isn't sent, plain-language headlines, and the seven-day streak's day and week counting, labels and per-day shades.
 - `SocialSignInTest`: Continue with Google and Continue with Apple appear only when Clerk has them on, in light and dark; a tap passes the right provider; closing the provider page shows no error; a new account without a name is asked for one (and an empty name isn't sent); provider errors are shown; only consent and a first name are filled in automatically.
 - `IntentSafetyTest`: the launcher activity ignores routes outside its allow-list.
+- `LiveAppE2ETest`: the live end-to-end run described below. Skipped in normal runs.
 - `StoreScreenshotsTest`: renders Today, Habits, Focus, Reports, Goals, Leaderboard and Premium with their real view models over a mocked API, at phone and tablet sizes, and draws the launcher icon; these are the Play Store screenshots (see `store/README.md`).
 - `ScreensTest`: renders the welcome screen at phone and tablet widths in light and dark, the seven-day streak in light and dark, and the Redeem Premium Code screen; can save PNGs for review.
 
@@ -52,6 +53,58 @@ cd android
 
 Lint: 0 errors. The remaining warnings are style suggestions (KTX helpers, parameter order), newer library versions, and `targetSdk` 36 being one below the newest platform.
 
+### Live end-to-end run
+
+`LiveAppE2ETest` runs the whole app with nothing mocked: the real `MainActivity`, Hilt graph, Room database and screens, the real Clerk SDK signing in to the Clerk development instance, and real API calls to a running backend. It works through the app the way a person would:
+
+1. **Open and sign in.** It opens the app, chooses "I already have an account" and signs in with email and password. Clerk's new-device check then emails a code, which it enters.
+2. **Onboarding and the first plan.** It fills in all nine onboarding sections, generates the first plan and approves it.
+3. **Every screen.** It opens every tab and every screen under More, and checks none shows an error.
+4. **Every feature:**
+   - adds a task and completes it (+10 points);
+   - moves a planned task to tomorrow;
+   - adds a habit and marks it done;
+   - logs a routine activity;
+   - ticks a goal milestone;
+   - starts and ends a focus session;
+   - joins a challenge;
+   - sets up Break the Cycle and logs an urge;
+   - redeems a founder code, then checks that Lifetime Premium shows and the code doesn't;
+   - checks the points on the leaderboard and in the reports;
+   - checks that Today picks up all of this.
+5. **Settings and signing back in.** It switches to the dark theme, exports the data and signs out. Then it signs back in on the same phone and checks the points and Premium are still there.
+
+It needs three things:
+
+- **A backend** with `CLERK_JWT_KEY` set to the development instance's public key (from `https://free-dragon-6857.clerk.accounts.dev/.well-known/jwks.json`) and `CLERK_ISSUER` set to that URL.
+- **A Clerk test user** whose email contains `+clerk_test`. On a development instance such addresses take the code `424242` and get no real email.
+- **A founder code** made with `npm run founder-code -- provision`.
+
+Put them in a properties file outside the repository (`email=`, `password=`, `founder=` set to the code's first line) and run:
+
+```bash
+./gradlew :app:testDebugUnitTest --tests app.ascend.LiveAppE2ETest -Pascend.e2e=/path/outside/repo/e2e.properties -Pascend.apiBaseUrl=http://127.0.0.1:8080/
+```
+
+On 14 December it passed in about three minutes. Getting it to pass found and fixed these bugs:
+
+- **Password sign-in on a new phone** ended on a "two-step verification" dead end. This was the error seen after logging in. Clerk's new-device check is now handled.
+- **Signing out and straight back in** failed with "No sign in was found".
+- **The sign-in screen after signing out** reopened the old code-entry step.
+- **Activities saved without their length and sessions a week**, although the steppers showed 30 min and 3 a week. The planner then filled the whole daily budget with back-to-back sessions every day. It now spreads "3 a week" across the week instead of stacking them on one day.
+- **Planned task titles** read "Exercise: Exercise".
+- **Today didn't refresh** after changes made elsewhere, and said "No tasks today" while it was still loading.
+- **The leaderboard** showed "#1 of 0" before any points.
+- **The "New task", "New habit", "New goal" and "New routine" buttons** had no label for TalkBack.
+- **Wording:** the plan summary contradicted the free-time line, the review page showed raw keys ("moderate, mixed blocks"), and a few counts read "1 days" or "time(s)".
+
+### Trying a debug build on a phone
+
+A debug build talks to `http://10.0.2.2:8080/`, which only exists inside the Android emulator, where it means "the computer running the emulator". On a real phone, sign-in works, because Clerk is on the internet, but the app then can't reach the API and says so. To use a phone, pick one:
+
+- **USB, no deployment.** Run the backend on your computer, connect the phone, run `adb reverse tcp:8080 tcp:8080`, and build with `-Pascend.apiBaseUrl=http://localhost:8080/`. Debug builds allow plain HTTP to `localhost` only.
+- **A deployed API.** Deploy the backend over HTTPS (see [DEPLOYMENT](DEPLOYMENT.md)) and build with `-Pascend.apiBaseUrl=https://your-api/`.
+
 ### Local stack
 
 `docker compose up --build` was run end to end: the database creates the API role, the API applies migrations, `/health` answers, and unauthenticated requests get 401. (Building inside the development sandbox needed its proxy passed into the build; a normal machine doesn't.)
@@ -60,13 +113,13 @@ Lint: 0 errors. The remaining warnings are style suggestions (KTX helpers, param
 
 Said plainly, so nobody relies on it by accident:
 
-- The Android app hasn't been run on an emulator or a physical phone. It builds, passes unit tests and lint, and its main screens have been rendered with Robolectric.
+- The Android app hasn't been run on an emulator or a physical phone (this environment has no hardware virtualisation). It builds, passes unit tests and lint, and the whole app has been driven end to end in Robolectric against the real Clerk instance and API.
 - The embedded Expo screen (About Ascend) is built and packaged, but React Native can't start under Robolectric, so it has only been checked by the TypeScript compiler and by confirming the bundle is in the APK. Open it on a device before release.
-- Founder redemption hasn't been tried end to end from the app against a deployed API. The API side is covered by the integration tests above; the app side by unit tests with a mocked API.
-- Clerk sign-in hasn't been tried against a real Clerk instance from the app. Token verification on the API is tested with locally signed tokens in Clerk's format.
+- Founder redemption and Clerk sign-in have been run end to end from the app against the Clerk development instance and a local API (the live run above), but not against a deployed API or a production Clerk instance.
+- Google and Apple sign-in open a browser or Google's account picker, which the live run can't drive, so they're covered by unit tests only.
 - The AI planner has only been tested with a mocked model. No request has been made to the live API.
 - Focus blocking on real devices (and on manufacturer builds with aggressive battery savers) is untested.
-- No UI tests drive full flows (onboarding to approved plan, focus session) on a device.
+- The live run drives full flows in Robolectric, not on a device: a real phone may still differ (system dialogs, battery savers, notification permission).
 - Accessibility has been designed for (content descriptions, live regions, touch targets, font scaling, reduced motion) but not audited with TalkBack.
 
 ## Next tests to add

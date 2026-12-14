@@ -8,7 +8,10 @@ import app.ascend.feature.auth.AuthMode
 import app.ascend.feature.auth.AuthStage
 import app.ascend.feature.auth.AuthUi
 import app.ascend.feature.auth.applyStep
+import app.ascend.navigation.RootViewModel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -51,6 +54,33 @@ class SyncAndAuthTest {
         assertEquals("", ui.password)
         assertEquals("", ui.newPassword)
         assertEquals("", ui.code)
+    }
+
+    @Test fun aNewDeviceCodeSaysWhy() {
+        // A password sign-in on a fresh install: Clerk asks for an emailed code (Client Trust).
+        val ui = AuthUi(mode = AuthMode.SignIn, busy = true).applyStep(AuthStep.CodeSent("a@b.co", newDevice = true))
+        assertEquals(AuthStage.VerifySignIn, ui.stage)
+        assertTrue(ui.info!!.contains("new device"))
+        assertTrue(ui.info!!.contains("a@b.co"))
+    }
+
+    @Test fun signingInLeavesACleanFormForNextTime() {
+        // After signing out, "I already have an account" must open the form, not the old code screen.
+        val ui = AuthUi(mode = AuthMode.SignIn, stage = AuthStage.VerifySignIn, info = "We sent a code", busy = true).applyStep(AuthStep.Done)
+        assertEquals(AuthStage.Form, ui.stage)
+        assertNull(ui.info)
+        assertFalse(ui.busy)
+    }
+
+    @Test fun unreachableServerAfterSignInIsExplained() {
+        val release = RootViewModel.unreachableMessage(debug = false, baseUrl = "https://api.example.com/")
+        assertTrue(release.contains("couldn't reach the Ascend server"))
+        assertFalse(release.contains("api.example.com"))
+        val emulatorBuild = RootViewModel.unreachableMessage(debug = true, baseUrl = "http://10.0.2.2:8080/")
+        assertTrue(emulatorBuild.contains("only works in the Android emulator"))
+        val phoneBuild = RootViewModel.unreachableMessage(debug = true, baseUrl = "http://localhost:8080/")
+        assertTrue(phoneBuild.contains("http://localhost:8080/"))
+        assertFalse(phoneBuild.contains("emulator"))
     }
 
     @Test fun errorsKeepTheStage() {

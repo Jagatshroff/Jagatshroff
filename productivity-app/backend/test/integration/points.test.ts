@@ -144,5 +144,10 @@ describe("leaderboard", () => {
     expect(after.body.entries.map((e: { displayName: string }) => e.displayName)).toEqual(["Ana", "Cai", "Dee"]);
     expect(after.body.entries.map((e: { rank: number }) => e.rank)).toEqual([1, 2, 3]);
     expect(after.body.me.rank).toBe(3);
+
+    // Someone with no points yet has no place on the board (not "#1 of 0").
+    const newcomer = await signIn(ctx, { displayName: "Eve" });
+    const fresh = await newcomer.call("GET", "/v1/leaderboard");
+    expect(fresh.body.me).toMatchObject({ points: 0, rank: null });
   });
 });

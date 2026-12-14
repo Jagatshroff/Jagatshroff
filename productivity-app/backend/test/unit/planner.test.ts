@@ -85,6 +85,22 @@ describe("rules planner", () => {
     expect(sessions).toBeLessThanOrEqual(3);
   });
 
+  it("spreads a set number of sessions across the week instead of stacking them", () => {
+    // One activity, three 30-minute sessions a week, plenty of free time every day.
+    const answers = studentAnswers();
+    answers.commitments.items = [];
+    answers.goals = { selected: [{ category: "fitness", label: "Fitness" }], primary: { category: "fitness", label: "Fitness" } };
+    answers.activities.selected = [{ key: "exercise", label: "Exercise", goalCategory: "fitness", minutesPerSession: 30, sessionsPerWeek: 3 }];
+    const plan = generateRulesPlan(answers, buildWeek(answers));
+    const days = plan.proposal.activities.flatMap((activity) => activity.days).sort();
+    expect(days).toHaveLength(3);
+    expect(new Set(days).size).toBe(3);
+    // Not three days in a row at the start of the week.
+    expect(days.at(-1)! - days[0]!).toBeGreaterThanOrEqual(4);
+    expect(plan.proposal.tasks[0]!.title).toBe("Exercise for 30 minutes");
+    expect(plan.proposal.summary).toMatch(/^3 sessions a week, 1 h 30 min in all/);
+  });
+
   it("is deterministic", () => {
     expect(generateRulesPlan(answers, week).proposal).toEqual(plan.proposal);
   });

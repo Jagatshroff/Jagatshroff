@@ -80,7 +80,7 @@ export function generateRulesPlan(answers: CompleteAnswers, week: DayModel[]): G
   const placements: Placement[] = [];
   const weeklyCount = new Map<Activity, number>();
 
-  for (const model of week) {
+  for (const [dayIndex, model] of week.entries()) {
     const capacity = roundDown(Math.floor(totalMinutes(model.free) * MAX_FILL), 5);
     let budget = model.budgetMinutes;
     if (budget > capacity) {
@@ -113,10 +113,14 @@ export function generateRulesPlan(answers: CompleteAnswers, week: DayModel[]): G
       for (const activity of queue) {
         if (budget < 10) break;
         const used = perDay.get(activity) ?? 0;
-        const maxPerDay = activity === primary && queue.length === 1 ? 3 : activity === primary ? 2 : 1;
-        if (used >= maxPerDay) continue;
         const weekly = weeklyCount.get(activity) ?? 0;
-        if (activity.sessionsPerWeek !== undefined && weekly >= activity.sessionsPerWeek) continue;
+        const perWeek = activity.sessionsPerWeek;
+        // A set number of sessions a week is spread out: one a day at most, and the k-th
+        // session no earlier than day k*7/n, so "3 a week" isn't three in a row on Monday.
+        // A day without room pushes that session to the next day.
+        const maxPerDay = perWeek !== undefined ? 1 : activity === primary && queue.length === 1 ? 3 : activity === primary ? 2 : 1;
+        if (used >= maxPerDay) continue;
+        if (perWeek !== undefined && (weekly >= perWeek || dayIndex < Math.floor((weekly * week.length) / perWeek))) continue;
 
         const wanted = activity.minutesPerSession ?? SESSION_MINUTES[style];
         const length = Math.min(wanted, roundDown(budget, 5));
@@ -193,7 +197,7 @@ export function generateRulesPlan(answers: CompleteAnswers, week: DayModel[]): G
     summary:
       totalPlanned === 0
         ? "Your week is currently full, so this plan has no sessions yet. Adjust your availability or commitments and generate again."
-        : `About ${Math.round(totalPlanned / 7)} minutes a day on average, built around your commitments, with ${answers.goals.primary.label.toLowerCase()} first. Sessions are ${style === "flexible" ? "short with generous breaks" : style === "moderate" ? "medium length with short breaks" : "longer, on a fixed rhythm"}.`,
+        : `${placements.length} ${placements.length === 1 ? "session" : "sessions"} a week, ${weeklyLabel(totalPlanned)} in all, built around your commitments, with ${answers.goals.primary.label.toLowerCase()} first. Sessions are ${style === "flexible" ? "short with generous breaks" : style === "moderate" ? "medium length with short breaks" : "longer, on a fixed rhythm"}.`,
     activities: proposedActivities,
     tasks,
     targets: [...weeklyMinutes.entries()].map(([label, minutes]) => ({
@@ -235,7 +239,7 @@ function describeActivity(activity: Activity, minutes: number): string {
 function taskFor(activity: Activity, ref: string, minutes: number, isPrimary: boolean, goal: string): ProposedTask {
   const titles: Record<string, string> = {
     studying: `Study session: ${goal}`,
-    exercise: `Exercise: ${activity.label}`,
+    exercise: activity.label.toLowerCase() === "exercise" ? `Exercise for ${minutes} minutes` : `Exercise: ${activity.label}`,
     reading: `Read for ${minutes} minutes`,
     skill: `Practise ${activity.label.toLowerCase()}`,
     quiet_time: "Quiet time",
@@ -251,4 +255,12 @@ function taskFor(activity: Activity, ref: string, minutes: number, isPrimary: bo
     priority: isPrimary ? "high" : "medium",
     category: categoryOf(activity),
   };
+}
+
+/** "1 h 30 min", "45 min", "2 h": a week's total in words people read at a glance. */
+function weeklyLabel(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }

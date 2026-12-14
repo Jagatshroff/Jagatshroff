@@ -43,6 +43,7 @@ import app.ascend.core.network.RoutineActivity
 import app.ascend.core.network.apiCall
 import app.ascend.core.network.failure
 import app.ascend.core.util.Dates
+import app.ascend.designsystem.AddButton
 import app.ascend.designsystem.DaysPicker
 import app.ascend.designsystem.EmptyState
 import app.ascend.designsystem.ErrorNotice
@@ -113,7 +114,7 @@ fun RoutinesScreen(onBack: () -> Unit, vm: RoutinesViewModel = hiltViewModel()) 
         title = "Routines",
         onBack = onBack,
         snackbar = snackbar,
-        floatingAction = { ExtendedFloatingActionButton(onClick = { newRoutine = true }, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text("New routine") }) },
+        floatingAction = { AddButton("New routine", onClick = { newRoutine = true }) },
     ) {
         item { DateStrip(ui.date, vm::select) }
         if (ui.loading) item { LoadingBlock() }

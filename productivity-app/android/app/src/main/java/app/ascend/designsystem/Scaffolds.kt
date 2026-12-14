@@ -1,5 +1,8 @@
 package app.ascend.designsystem
 
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,4 +67,18 @@ fun ScreenFrame(
             )
         }
     }
+}
+
+/**
+ * The "New …" floating button. Material's extended button hides its own label from
+ * accessibility services, so TalkBack would only say "Button"; the label is set here.
+ */
+@Composable
+fun AddButton(label: String, onClick: () -> Unit) {
+    androidx.compose.material3.ExtendedFloatingActionButton(
+        onClick = onClick,
+        icon = { Icon(androidx.compose.material.icons.Icons.Outlined.Add, contentDescription = null) },
+        text = { Text(label) },
+        modifier = Modifier.semantics { contentDescription = label },
+    )
 }

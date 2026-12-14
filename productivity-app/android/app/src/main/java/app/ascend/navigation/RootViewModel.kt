@@ -2,6 +2,7 @@ package app.ascend.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.ascend.BuildConfig
 import app.ascend.core.auth.AuthRepository
 import app.ascend.core.auth.AuthState
 import app.ascend.core.auth.SessionCleaner
@@ -88,8 +89,11 @@ class RootViewModel @Inject constructor(
             },
             onFailure = { error ->
                 // Offline after a previous successful start: let the person use their cached data.
-                _state.value = if (error.failure.isOffline && settings.reachedMain()) RootState.Ready(null)
-                else RootState.Problem(error.failure.message)
+                _state.value = when {
+                    error.failure.isOffline && settings.reachedMain() -> RootState.Ready(null)
+                    error.failure.isOffline -> RootState.Problem(unreachableMessage())
+                    else -> RootState.Problem(error.failure.message)
+                }
             },
         )
     }
@@ -107,6 +111,18 @@ class RootViewModel @Inject constructor(
     }
 
     companion object {
+        /**
+         * Shown when the first load after signing in can't reach the API. Debug builds say which
+         * address they use: the default only exists inside the Android emulator.
+         */
+        fun unreachableMessage(debug: Boolean = BuildConfig.DEBUG, baseUrl: String = BuildConfig.API_BASE_URL): String {
+            val base = "You're signed in, but we couldn't reach the Ascend server. Check your connection and try again."
+            if (!debug) return base
+            val emulatorOnly = baseUrl.contains("10.0.2.2")
+            return base + " This test build connects to $baseUrl" +
+                if (emulatorOnly) ", which only works in the Android emulator on the computer running the backend. See docs/TESTING.md to use a phone." else "."
+        }
+
         fun route(me: Me): RootState = when {
             me.onboardingStatus != "completed" -> RootState.Onboarding
             !me.hasActivePlan -> RootState.NeedsPlan

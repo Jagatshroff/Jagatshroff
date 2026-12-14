@@ -117,7 +117,7 @@ private fun LazyListScope.draftReview(ui: PlanUi, draft: Plan, vm: PlanViewModel
             Text(draft.title, style = MaterialTheme.typography.headlineSmall)
             Text(draft.summary, style = MaterialTheme.typography.bodyLarge)
             Text(
-                "About ${minutesLabel(draft.dailyAvailableMinutes)} a day on average. Nothing is scheduled until you approve.",
+                "You said you have about ${minutesLabel(draft.dailyAvailableMinutes)} free on a typical day. Nothing is scheduled until you approve.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

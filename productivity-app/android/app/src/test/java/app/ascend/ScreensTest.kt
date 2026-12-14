@@ -113,4 +113,12 @@ class ScreensTest {
         compose.onNodeWithText("Redeem Premium Code").assertIsDisplayed()
         snapshot("redeem-light")
     }
+
+    @Test fun addButtonsAreLabelledForScreenReaders() {
+        // Material's extended button hides its own text from TalkBack; AddButton labels it.
+        var tapped = false
+        compose.setContent { AscendTheme(ThemeMode.Light) { app.ascend.designsystem.AddButton("New task", onClick = { tapped = true }) } }
+        compose.onNodeWithContentDescription("New task").assertIsDisplayed().performClick()
+        assertTrue(tapped)
+    }
 }

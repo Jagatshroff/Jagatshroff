@@ -27,6 +27,16 @@ The API still needs that instance's secret key in `CLERK_SECRET_KEY` (Dashboard 
 
 A build without a publishable key shows a "sign-in isn't set up" screen instead of a broken form.
 
+### New devices (Client Trust)
+
+The development instance asks for an emailed code when someone signs in with a password on a device Clerk hasn't seen: the sign-in comes back as `needs_client_trust` with `email_code` as the second factor. A fresh install is always such a device. The app sends the code and asks for it ("This is a new device for your account…"), then finishes the sign-in. Accounts whose only second factor is an authenticator app or SMS still get the "One more step" screen, which this version can't complete.
+
+Before 14 December this case showed that "One more step" screen for every password sign-in on a new phone, which was the error seen after logging in.
+
+### Signing out and straight back in
+
+Clerk replaces its client in the background after a sign-out. A sign-in started before that finishes failed with "No sign in was found with id …", so every sign-in step now waits for a sign-out in progress to finish.
+
 ## Google and Apple sign-in
 
 The sign-in and sign-up screens show **Continue with Google** and **Continue with Apple** above the email form. Each button appears only when that provider is switched on in Clerk: the app reads `Clerk.socialProviders` at runtime, so turning one off in the dashboard hides it without a new build.
