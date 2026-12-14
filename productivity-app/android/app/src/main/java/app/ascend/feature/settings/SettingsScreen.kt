@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.ascend.BuildConfig
 import app.ascend.core.auth.SessionCleaner
+import app.ascend.core.billing.BillingRepository
 import app.ascend.core.data.TaskRepository
 import app.ascend.core.network.ApiJson
 import app.ascend.core.network.AscendApi
@@ -66,7 +67,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 
-data class SettingsUi(val loading: Boolean = true, val prefs: Preferences? = null, val error: String? = null, val busy: Boolean = false)
+data class SettingsUi(val loading: Boolean = true, val prefs: Preferences? = null, val error: String? = null, val busy: Boolean = false, val restoring: Boolean = false)
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -75,6 +76,7 @@ class SettingsViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val cleaner: SessionCleaner,
     private val reminders: app.ascend.core.reminders.ReminderScheduler,
+    private val billing: BillingRepository,
     tasks: TaskRepository,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(SettingsUi())
@@ -85,6 +87,17 @@ class SettingsViewModel @Inject constructor(
     private var exported: JsonElement? = null
 
     init { load() }
+
+    /** Restores a Google Play subscription; the answer comes back as a snackbar. */
+    fun restorePurchases() {
+        if (_ui.value.restoring) return
+        _ui.update { it.copy(restoring = true) }
+        viewModelScope.launch {
+            val report = billing.restore()
+            _ui.update { it.copy(restoring = false) }
+            messages.tryEmit(report.message)
+        }
+    }
 
     fun load() = viewModelScope.launch {
         apiCall { api.me() }.fold(
@@ -197,8 +210,14 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit, onOpenPremium: (
         item {
             SectionLabel("Premium")
             Panel {
-                Text("See your Premium status or redeem a code.", style = MaterialTheme.typography.bodyMedium)
+                Text("See your plan, subscribe, or redeem a code.", style = MaterialTheme.typography.bodyMedium)
                 SecondaryButton("Premium", onOpenPremium, Modifier.fillMaxWidth())
+                QuietButton(
+                    if (ui.restoring) "Restoring…" else "Restore purchases",
+                    { vm.restorePurchases() },
+                    Modifier.fillMaxWidth(),
+                    enabled = !ui.restoring,
+                )
             }
         }
         item {

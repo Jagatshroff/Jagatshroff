@@ -73,8 +73,12 @@ Base URL: your deployment, e.g. `https://api.example.com`. All endpoints except 
 ### Premium
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/v1/premium/entitlement` | `{hasPremium, entitlementType, source, expiresAt, checkedAt}`; no-store |
+| GET | `/v1/premium/entitlement` | `{hasPremium, entitlementType, source, expiresAt, checkedAt, subscription}`; `subscription` is `{state, basePlanId, autoRenewing, expiresAt}` or null; no-store. Re-checks stale Play subscriptions with Google first |
 | POST | `/v1/premium/redeem` | `{code}`; 5 per 15 min; one generic 422 for any unusable code; 409 if already lifetime; 429 after 10 failures in 24 h; 503 if not configured. Details in [PREMIUM](PREMIUM.md) |
+| GET | `/v1/billing/google/config` | `{available, productId, basePlans: {monthly, yearly}, obfuscatedAccountId}` |
+| POST | `/v1/billing/google/verify` | `{purchaseToken, productId}` → `{outcome: active\|pending\|inactive, premium}`; 20 a minute; 409 another account's purchase, 422 unknown token, 503 Google unreachable or billing not configured |
+| POST | `/v1/billing/google/restore` | `{purchases: [{purchaseToken, productId}]}` (≤ 20) → counts by outcome and `premium`; 10 a minute; 503 if Google couldn't be reached for any |
+| POST | `/v1/billing/google/notifications` | Google Play RTDN via Pub/Sub push. No Clerk token: needs Google's signed push token. 204, or 503 to ask Pub/Sub to retry. Details in [PREMIUM](PREMIUM.md#google-play-subscriptions) |
 
 ### Social and reports
 | Method | Path | Notes |

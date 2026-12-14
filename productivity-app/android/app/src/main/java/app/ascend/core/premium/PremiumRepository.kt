@@ -41,6 +41,11 @@ class PremiumRepository @Inject constructor(private val api: AscendApi) {
     suspend fun redeem(code: String): Result<RedeemResult> = apiCall { api.redeemCode(RedeemBody(code)) }
         .onSuccess { _state.value = PremiumState.Known(it.premium) }
 
+    /** An answer the server sent with another response (a purchase or restore). */
+    fun accept(status: PremiumStatus) {
+        _state.value = PremiumState.Known(status)
+    }
+
     fun clear() {
         _state.value = PremiumState.Unknown
     }

@@ -11,6 +11,7 @@ import app.ascend.core.network.Me
 import app.ascend.core.network.apiCall
 import app.ascend.core.network.failure
 import app.ascend.core.prefs.SettingsStore
+import app.ascend.core.billing.BillingRepository
 import app.ascend.core.premium.PremiumRepository
 import app.ascend.core.reminders.ReminderScheduler
 import app.ascend.designsystem.ThemeMode
@@ -44,6 +45,7 @@ class RootViewModel @Inject constructor(
     private val cleaner: SessionCleaner,
     private val reminders: ReminderScheduler,
     private val premium: PremiumRepository,
+    private val billing: BillingRepository,
     focus: FocusController,
 ) : ViewModel() {
     private val _state = MutableStateFlow<RootState>(RootState.Loading)
@@ -86,6 +88,9 @@ class RootViewModel @Inject constructor(
                 _state.value = route(me)
                 // Premium is always read from the server: on launch and on every sign-in.
                 premium.refresh()
+                // A purchase that finished while the app was closed or offline is confirmed now.
+                // Separate, so a slow Play Store never holds up sign-in.
+                viewModelScope.launch { billing.confirmMissed() }
             },
             onFailure = { error ->
                 // Offline after a previous successful start: let the person use their cached data.

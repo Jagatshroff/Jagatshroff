@@ -46,6 +46,19 @@ const EnvSchema = z.object({
     .optional()
     .refine((value) => value === undefined || Buffer.from(value, "base64").length >= 32, "must be at least 32 bytes, base64-encoded"),
 
+  // Google Play Billing. Without a service account, purchases can't be verified, so
+  // the billing endpoints answer 503 and grant nothing.
+  GOOGLE_PLAY_PACKAGE_NAME: z.string().regex(/^[a-zA-Z][\w.]*$/).default("app.ascend"),
+  // The service account's JSON key, raw or base64-encoded. Server-only: never in the app.
+  GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
+  GOOGLE_PLAY_SUBSCRIPTION_ID: z.string().min(1).default("ascend_premium"),
+  GOOGLE_PLAY_BASE_PLAN_MONTHLY: z.string().min(1).default("monthly"),
+  GOOGLE_PLAY_BASE_PLAN_YEARLY: z.string().min(1).default("yearly"),
+  // Real-time developer notifications (Pub/Sub push). The endpoint is served only
+  // when both are set: the push subscription's OIDC audience and its service account.
+  GOOGLE_PLAY_RTDN_AUDIENCE: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
+  GOOGLE_PLAY_RTDN_SERVICE_ACCOUNT: z.preprocess((value) => (value === "" ? undefined : value), z.email().optional()),
+
   // AI. When ANTHROPIC_API_KEY is unset the rules-based planner is used.
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MODEL: z.string().default("claude-opus-5-5"),

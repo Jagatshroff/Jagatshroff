@@ -18,6 +18,19 @@ export interface PremiumStatus {
   /** Null for lifetime access, or when there's no Premium. */
   expiresAt: string | null;
   checkedAt: string;
+  /**
+   * The account's most relevant Google Play subscription, for showing its state
+   * (renewing, cancelled, payment problem, pending). Informational only: access is
+   * decided by the fields above. Null when there is none.
+   */
+  subscription?: PlaySubscriptionSummary | null;
+}
+
+export interface PlaySubscriptionSummary {
+  state: string;
+  basePlanId: string;
+  autoRenewing: boolean;
+  expiresAt: string | null;
 }
 
 /**
@@ -46,11 +59,26 @@ export function combineEntitlements(rows: EntitlementRow[], now: Date): PremiumS
   return { hasPremium: false, entitlementType: null, source: null, expiresAt: null, checkedAt };
 }
 
-/** Reads the caller's entitlements (RLS limits the rows to their own). */
+/** Reads the caller's entitlements and Play subscription (RLS limits the rows to their own). */
 export async function premiumStatus(client: Client, userId: string, now: Date): Promise<PremiumStatus> {
   const result = await client.query<EntitlementRow>(
     "SELECT type, source, status, expires_at FROM premium_entitlements WHERE user_id = $1",
     [userId],
   );
-  return combineEntitlements(result.rows, now);
+  // Prefer a subscription that still matters (giving access, or waiting on payment)
+  // over one that has ended; then the most recently changed.
+  const subscription = await client.query<{ state: string; base_plan_id: string; auto_renewing: boolean; expires_at: Date | null }>(
+    `SELECT state, base_plan_id, auto_renewing, expires_at FROM play_subscriptions
+      WHERE user_id = $1 AND state <> 'superseded'
+      ORDER BY (state IN ('active', 'in_grace_period', 'canceled', 'on_hold', 'paused', 'pending')) DESC, updated_at DESC
+      LIMIT 1`,
+    [userId],
+  );
+  const row = subscription.rows[0];
+  return {
+    ...combineEntitlements(result.rows, now),
+    subscription: row
+      ? { state: row.state, basePlanId: row.base_plan_id, autoRenewing: row.auto_renewing, expiresAt: row.expires_at?.toISOString() ?? null }
+      : null,
+  };
 }

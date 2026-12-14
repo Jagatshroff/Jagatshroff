@@ -276,8 +276,43 @@ class StoreScreenshotsTest {
     private fun premium(device: String) {
         val repo = PremiumRepository(api())
         runBlocking { repo.refresh() }
-        val vm = PremiumViewModel(repo)
+        val billing = app.ascend.core.billing.BillingRepository(api(), FakeBillingGateway(), repo, kotlinx.coroutines.MainScope())
+        val vm = PremiumViewModel(repo, billing)
         render(device, "7-premium") { PremiumScreen(onBack = {}, onRedeem = {}, vm = vm) }
+    }
+
+    /** Not a store image: the plans as someone without Premium sees them, with Google Play's prices. */
+    private fun premiumPlans(device: String, status: app.ascend.core.network.PremiumStatus) {
+        val api = api()
+        coEvery { api.premium() } returns status
+        coEvery { api.billingConfig() } returns app.ascend.core.network.BillingConfig(
+            true, "ascend_premium", app.ascend.core.network.BillingBasePlans("monthly", "yearly"), "acct",
+        )
+        val repo = PremiumRepository(api)
+        runBlocking { repo.refresh() }
+        val billing = app.ascend.core.billing.BillingRepository(api, FakeBillingGateway(), repo, kotlinx.coroutines.MainScope())
+        val vm = PremiumViewModel(repo, billing)
+        render(device, "check-premium-${status.subscription?.state ?: "free"}") { PremiumScreen(onBack = {}, onRedeem = {}, vm = vm) }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h680dp-xxhdpi") fun phonePremiumPlans() {
+        premiumPlans("phone", app.ascend.core.network.PremiumStatus(hasPremium = false))
+        compose.onNodeWithText("₹1,499.00 every year").assertExists()
+        compose.onNodeWithText("Subscribe").assertExists()
+        compose.onNodeWithText("Restore purchases").assertExists()
+    }
+
+    @Test @Config(qualifiers = "w360dp-h680dp-xxhdpi") fun phonePremiumSubscriber() {
+        premiumPlans(
+            "phone",
+            app.ascend.core.network.PremiumStatus(
+                true, "google_play_yearly", "google_play", "2027-12-14T00:00:00Z",
+                subscription = app.ascend.core.network.PlaySubscription("active", "yearly", true, "2027-12-14T00:00:00Z"),
+            ),
+        )
+        compose.onNodeWithText("Renews on 14 December 2027 through Google Play.").assertExists()
+        compose.onNodeWithText("Manage subscription").assertExists()
+        compose.onNodeWithText("Subscribe").assertDoesNotExist()
     }
 
     /** The real adaptive launcher icon, drawn full-bleed at 512 x 512 for the store listing. */

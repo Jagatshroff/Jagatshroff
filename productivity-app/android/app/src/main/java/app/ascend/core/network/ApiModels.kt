@@ -347,6 +347,38 @@ import kotlinx.serialization.json.JsonObject
     val source: String? = null,
     val expiresAt: String? = null,
     val checkedAt: String? = null,
+    /** The account's Google Play subscription, for showing its state. Access is [hasPremium] alone. */
+    val subscription: PlaySubscription? = null,
+)
+
+/** state: pending, active, in_grace_period, on_hold, paused, canceled, expired, pending_purchase_canceled, revoked. */
+@Serializable data class PlaySubscription(
+    val state: String,
+    val basePlanId: String,
+    val autoRenewing: Boolean = false,
+    val expiresAt: String? = null,
+)
+
+@Serializable data class BillingBasePlans(val monthly: String, val yearly: String)
+@Serializable data class BillingConfig(
+    val available: Boolean,
+    val productId: String,
+    val basePlans: BillingBasePlans,
+    /** Passed to Google Play at checkout, so each purchase names the Ascend account it's for. */
+    val obfuscatedAccountId: String,
+)
+@Serializable data class PlayPurchaseBody(val purchaseToken: String, val productId: String)
+@Serializable data class VerifyResult(val outcome: String, val premium: PremiumStatus)
+@Serializable data class RestoreBody(val purchases: List<PlayPurchaseBody>)
+@Serializable data class RestoreResult(
+    val found: Int,
+    val restored: Int,
+    val pending: Int = 0,
+    val inactive: Int = 0,
+    val otherAccount: Int = 0,
+    val invalid: Int = 0,
+    val unreachable: Int = 0,
+    val premium: PremiumStatus,
 )
 @Serializable data class RedeemBody(val code: String)
 @Serializable data class RedeemEntitlement(val type: String, val status: String, val expiresAt: String? = null)

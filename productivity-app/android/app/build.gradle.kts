@@ -137,6 +137,8 @@ dependencies {
     implementation(libs.hilt.work)
     ksp(libs.hilt.androidx.compiler)
     implementation(libs.kotlinx.serialization.json)
+    // Google Play Billing: monthly and yearly Premium. Purchases are verified by the API.
+    implementation(libs.play.billing)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
     implementation(libs.retrofit)

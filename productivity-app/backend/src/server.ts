@@ -6,6 +6,8 @@ import { loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { createDatabase } from "./db/pool.ts";
 import { FieldCipher } from "./lib/crypto.ts";
+import { createPlayDeveloperApi, parseServiceAccount } from "./billing/google-play.ts";
+import { createPushVerifier } from "./billing/pubsub.ts";
 
 const config = loadConfig();
 const db = createDatabase(config.DATABASE_URL, config.DATABASE_OWNER_URL, config.DATABASE_POOL_MAX);
@@ -13,6 +15,23 @@ const db = createDatabase(config.DATABASE_URL, config.DATABASE_OWNER_URL, config
 if (process.env.MIGRATE_ON_START === "true") {
   await migrate(config.DATABASE_OWNER_URL);
 }
+
+// Google Play billing: only with a service account; the key never leaves the server.
+const play = config.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
+  ? {
+      api: createPlayDeveloperApi({
+        packageName: config.GOOGLE_PLAY_PACKAGE_NAME,
+        account: parseServiceAccount(config.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON),
+      }),
+      packageName: config.GOOGLE_PLAY_PACKAGE_NAME,
+      subscriptionId: config.GOOGLE_PLAY_SUBSCRIPTION_ID,
+      basePlans: { monthly: config.GOOGLE_PLAY_BASE_PLAN_MONTHLY, yearly: config.GOOGLE_PLAY_BASE_PLAN_YEARLY },
+    }
+  : null;
+const pushVerifier =
+  config.GOOGLE_PLAY_RTDN_AUDIENCE && config.GOOGLE_PLAY_RTDN_SERVICE_ACCOUNT
+    ? createPushVerifier({ audience: config.GOOGLE_PLAY_RTDN_AUDIENCE, serviceAccount: config.GOOGLE_PLAY_RTDN_SERVICE_ACCOUNT })
+    : null;
 
 const app = await buildApp({
   config,
@@ -38,6 +57,8 @@ const app = await buildApp({
       })()
     : null,
   now: () => new Date(),
+  play,
+  pushVerifier,
 });
 
 const shutdown = async (signal: string) => {

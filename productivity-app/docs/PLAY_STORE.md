@@ -102,10 +102,18 @@ None:
 - **GP-PERMISSIONS-MINIMAL:** every permission has a feature and a comment in
   the manifest. See `ANDROID_PERMISSIONS.md`.
 - **GP-PLAY-BILLING:**
-  - The app sells nothing and has no external payment link.
-  - Founder Premium is granted by a private code checked on the server. No money
-    changes hands in the app.
-  - If you ever sell Premium, it must go through Google Play Billing.
+  - Premium is sold only through Google Play Billing (Play Billing Library
+    9.2.1), as one auto-renewing subscription with monthly and yearly base
+    plans. There's no other way to pay and no external payment link.
+  - Prices, periods and currencies come from Google Play. The purchase screen
+    states the price, the period, that it renews until cancelled, and that
+    cancelling is done in Google Play. **Manage subscription** links to Google
+    Play's subscriptions page.
+  - The founder lifetime code is not a sale: it's a private code checked on the
+    server, given by the owner, and no money changes hands.
+  - Premium currently unlocks no feature, and the screen says so ("Every
+    feature stays available to everyone"). Keep that sentence true: if Premium
+    later unlocks features, update the screen and the listing together.
 - **GP-ADS-FAMILIES:** no ad SDKs. The app is not aimed at children.
 - **GP-MISLEADING-CLAIMS:** the listing describes only features that exist. The
   focus timer's limits are stated plainly in `FOCUS_TIMER_LIMITATIONS.md`.
@@ -143,6 +151,20 @@ None:
   - grant and revoke usage access;
   - delete the account.
 - [ ] **News, health and financial declarations:** answer "No" to each.
+- [ ] **Subscriptions** (Monetize → Subscriptions): create `ascend_premium`
+      with auto-renewing base plans `monthly` and `yearly`, set prices for your
+      countries, activate both, and add no offers or free trials. The ids must
+      match the API's `GOOGLE_PLAY_*` settings (see `PREMIUM.md`).
+- [ ] **Real-time developer notifications** (Monetize → Monetization setup):
+      enter the Pub/Sub topic and send a test notification. Set up as in
+      `PREMIUM.md`.
+- [ ] **API access:** invite the API's service account under Users and
+      permissions with View financial data and Manage orders and
+      subscriptions.
+- [ ] **License testers** (Settings → License testing): add the accounts that
+      will test purchases on the internal track.
+- [ ] **A real purchase on the internal testing track**, using the checklist in
+      `TESTING.md` → Google Play billing, before any wider release.
 
 ## Notes
 
@@ -178,11 +200,14 @@ in the app, and at `/delete-account`.
 | App activity → App interactions | Yes | No | No | App functionality | Focus sessions, habit logs and streaks. |
 | App info and performance → Other (installed apps) | Yes | No | Yes | App functionality | Package names the person picks to block during focus. Only launcher apps are visible. |
 | App activity → Other actions | Yes | No | Yes | App functionality | Break the Cycle entries, encrypted on the server. |
+| Financial info → Purchase history | Yes | No | Yes | App functionality, Account management | Only for people who subscribe: the Google Play subscription's product, plan, state, expiry and order id, and the purchase token (encrypted). Used to give and check Premium. Payment details stay with Google Play. |
 
 **Shared with third parties.** Choose "No" for every row. The services below act
 for Ascend and are not "sharing" under Play's definition:
 
 - Clerk (sign-in);
+- Google Play, which processes payments and which the API asks about a
+  purchase's state;
 - the hosting provider;
 - Anthropic, which receives schedule shape, activities, goals and preferred
   times only when the person turns on AI planning.
@@ -195,7 +220,7 @@ for Ascend and are not "sharing" under Play's definition:
 - files;
 - messages;
 - health data;
-- financial data;
+- payment card or bank details (Google Play handles payment);
 - device or advertising IDs;
 - crash logs and diagnostics (no crash SDK is included).
 

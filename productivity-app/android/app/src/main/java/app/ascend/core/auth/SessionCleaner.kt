@@ -2,6 +2,7 @@ package app.ascend.core.auth
 
 import android.content.Context
 import androidx.work.WorkManager
+import app.ascend.core.billing.BillingRepository
 import app.ascend.core.data.OutboxDao
 import app.ascend.core.data.TaskDao
 import app.ascend.core.premium.PremiumRepository
@@ -20,6 +21,7 @@ class SessionCleaner @Inject constructor(
     private val settings: SettingsStore,
     private val focus: FocusStore,
     private val premium: PremiumRepository,
+    private val billing: BillingRepository,
 ) {
     suspend fun clear() {
         WorkManager.getInstance(context).cancelAllWork()
@@ -29,5 +31,6 @@ class SessionCleaner @Inject constructor(
         focus.update { null }
         settings.markReachedMain(false)
         premium.clear()
+        billing.clear()
     }
 }

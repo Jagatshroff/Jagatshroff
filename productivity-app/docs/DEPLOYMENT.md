@@ -34,14 +34,15 @@ Build and push the image:
 docker build -f backend/Dockerfile -t registry.example.com/ascend-api:$(git rev-parse --short HEAD) .
 ```
 
-Environment (all from the secret manager; names in `backend/.env.example`): `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_OWNER_URL`, `CLERK_SECRET_KEY` or `CLERK_JWT_KEY`, `CLERK_ISSUER`, `CLERK_WEBHOOK_SIGNING_SECRET`, `FIELD_ENCRYPTION_KEY`, `REDEMPTION_CODE_PEPPER`, optional `ANTHROPIC_API_KEY`, `TRUST_PROXY=true` behind a load balancer (needed so the per-IP limit on failed sign-ins sees real client addresses), `SUPPORT_EMAIL` (shown on the public account deletion page), optional `AUTH_FAILURES_PER_MINUTE` (default 30), and `CORS_ORIGINS` only if a browser client is added.
+Environment (all from the secret manager; names in `backend/.env.example`): `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_OWNER_URL`, `CLERK_SECRET_KEY` or `CLERK_JWT_KEY`, `CLERK_ISSUER`, `CLERK_WEBHOOK_SIGNING_SECRET`, `FIELD_ENCRYPTION_KEY`, `REDEMPTION_CODE_PEPPER`, optional `ANTHROPIC_API_KEY`, `TRUST_PROXY=true` behind a load balancer (needed so the per-IP limit on failed sign-ins sees real client addresses), `SUPPORT_EMAIL` (shown on the public account deletion page), the Google Play billing variables (`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` is a secret; the others are listed in [PREMIUM](PREMIUM.md#server-configuration)), optional `AUTH_FAILURES_PER_MINUTE` (default 30), and `CORS_ORIGINS` only if a browser client is added.
 
 - Health check: `GET /health` (checks the database).
 - `GET /privacy` and `GET /delete-account` are the public pages to enter in Play Console. Check both open over HTTPS after each deploy.
 - The privacy policy promises logs are kept for at most 30 days and backups for at most 35. Set log retention and backup expiry to match.
 - Logs are JSON on stdout. They contain no bodies, tokens or query strings.
 - Set `MIGRATE_ON_START=false` in production and run migrations as a release step, so several replicas don't race.
-- `FIELD_ENCRYPTION_KEY` must stay the same across replicas and releases; losing it makes Break the Cycle text unreadable.
+- `FIELD_ENCRYPTION_KEY` must stay the same across replicas and releases; losing it makes Break the Cycle text and stored Play purchase tokens unreadable.
+- Google Play notifications arrive at `POST /v1/billing/google/notifications`. It must be reachable from Google over HTTPS and isn't behind Clerk; it checks Google's own signed token instead.
 - `REDEMPTION_CODE_PEPPER` must also never change once the founder code exists. Provision the code once after the first migration: `npm run founder-code -- provision --out <file>` (see [PREMIUM](PREMIUM.md)).
 
 ## Clerk

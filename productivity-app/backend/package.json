@@ -23,6 +23,7 @@
     "@fastify/helmet": "^13.2.1",
     "@fastify/rate-limit": "^11.3.0",
     "fastify": "^5.12.9",
+    "jose": "^6.3.1",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
@@ -32,7 +33,6 @@
     "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",
     "autocannon": "^9.0.0",
-    "jose": "^6.3.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }

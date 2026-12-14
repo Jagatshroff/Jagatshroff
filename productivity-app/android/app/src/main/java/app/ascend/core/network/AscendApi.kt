@@ -19,6 +19,9 @@ interface AscendApi {
     @DELETE("v1/me") suspend fun deleteAccount()
     @GET("v1/premium/entitlement") suspend fun premium(): PremiumStatus
     @POST("v1/premium/redeem") suspend fun redeemCode(@Body body: RedeemBody): RedeemResult
+    @GET("v1/billing/google/config") suspend fun billingConfig(): BillingConfig
+    @POST("v1/billing/google/verify") suspend fun verifyPurchase(@Body body: PlayPurchaseBody): VerifyResult
+    @POST("v1/billing/google/restore") suspend fun restorePurchases(@Body body: RestoreBody): RestoreResult
 
     @GET("v1/onboarding") suspend fun onboarding(): OnboardingState
     @PUT("v1/onboarding/sections/{section}") suspend fun saveSection(@Path("section") section: String, @Body body: SaveSection): JsonElement

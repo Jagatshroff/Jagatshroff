@@ -4,6 +4,8 @@ import { type AppDeps, requireAuth, userTx } from "../http/context.ts";
 import { AppError } from "../http/errors.ts";
 import { decodePepper, hashCode, normalizeCode } from "./codes.ts";
 import { premiumStatus } from "./entitlements.ts";
+import { syncDeps } from "../billing/routes.ts";
+import { refreshStale } from "../billing/service.ts";
 
 const RedeemBody = z.object({ code: z.string().max(200) }).strict();
 
@@ -29,6 +31,8 @@ export function premiumRoutes(app: FastifyInstance, deps: AppDeps) {
   app.get("/v1/premium/entitlement", async (request, reply) => {
     const auth = requireAuth(request);
     reply.header("cache-control", "no-store");
+    // Catch up on subscription changes no notification told us about (bounded, never throws).
+    if (deps.play) await refreshStale(syncDeps(deps, deps.play), auth.userId);
     return userTx(deps, auth, (client) => premiumStatus(client, auth.userId, deps.now()));
   });
 

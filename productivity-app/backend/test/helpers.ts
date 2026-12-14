@@ -8,6 +8,8 @@ import { type AppConfig, loadConfig } from "../src/config.ts";
 import { type Database, createDatabase } from "../src/db/pool.ts";
 import type { AppDeps, IdentityAdmin } from "../src/http/context.ts";
 import { FieldCipher } from "../src/lib/crypto.ts";
+import type { PlayBilling } from "../src/billing/service.ts";
+import type { PushVerifier } from "../src/billing/pubsub.ts";
 
 export const ISSUER = "https://test-instance.clerk.accounts.dev";
 export const AUTHORIZED_PARTY = "https://app.example.test";
@@ -53,6 +55,8 @@ export async function createTestApp(
     planAi?: PlanAi | null;
     identity?: IdentityAdmin | null;
     logStream?: NodeJS.WritableStream;
+    play?: PlayBilling | null;
+    pushVerifier?: PushVerifier | null;
   } = {},
 ): Promise<TestContext> {
   const config = loadConfig({
@@ -83,6 +87,8 @@ export async function createTestApp(
     planAi: overrides.planAi ?? null,
     identity: overrides.identity === undefined ? { deleteUser: async () => undefined } : overrides.identity,
     now: () => clock.now,
+    play: overrides.play ?? null,
+    pushVerifier: overrides.pushVerifier ?? null,
     ...(overrides.logStream ? { logStream: overrides.logStream } : {}),
   };
   const app = await buildApp(deps);

@@ -4,6 +4,7 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { premiumRoutes } from "./premium/routes.ts";
+import { billingRoutes, playNotificationRoutes } from "./billing/routes.ts";
 import { publicPages } from "./public/pages.ts";
 import { accountRoutes, clerkWebhookRoutes } from "./account/routes.ts";
 import { behaviourRoutes } from "./behaviour/routes.ts";
@@ -65,6 +66,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   if (signingSecret) {
     await app.register(async (hooks) => clerkWebhookRoutes(hooks, deps, signingSecret));
   }
+  const play = deps.play;
+  const pushVerifier = deps.pushVerifier;
+  if (play && pushVerifier) {
+    await app.register(async (hooks) => playNotificationRoutes(hooks, deps, play, pushVerifier));
+  }
 
   await app.register(async (api) => {
     api.decorateRequest("auth", null);
@@ -93,6 +99,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     reportRoutes(api, deps);
     accountRoutes(api, deps);
     premiumRoutes(api, deps);
+    billingRoutes(api, deps);
   });
 
   return app;

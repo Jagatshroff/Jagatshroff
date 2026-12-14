@@ -17,8 +17,9 @@ The release files are deliberately not a shippable release: Ascend has no hosted
 
 ## Checks run on these builds
 
-- Backend: typecheck and 200 tests (15 files, including the 72-test security suite) pass against PostgreSQL 16; `npm audit` finds 0 vulnerabilities.
-- Android: 85 unit and Robolectric tests pass (the live end-to-end run is skipped unless asked for); lint has 0 errors.
+- Backend: typecheck and 247 tests (17 files, including the 72-test security suite and 47 billing tests) pass against PostgreSQL 16.
+- Android: 105 unit and Robolectric tests pass (the live end-to-end run is skipped unless asked for); lint has 0 errors.
+- Google Play billing: added in this build and tested against fakes of Google Play and Google's Developer API, plus the live end-to-end run with billing switched off. No real purchase has been made; see [TESTING](TESTING.md#google-play-billing). The only permission it adds is `com.android.vending.BILLING`.
 - Live end-to-end run (14 December, repeated after the redesign): the real app signed in to the Clerk development instance as a test user and used every feature against a local API. It passed; see [TESTING](TESTING.md#live-end-to-end-run).
 - Design: these builds have the Stitch redesign (dark first, five tabs: Home, Planner, Habits, Focus, Profile). See [DESIGN_SYSTEM](DESIGN_SYSTEM.md).
 - The release APK and AAB build with R8 and resource shrinking: APK 66 MB, AAB 35 MB, debug APK 159 MB. The bundled Inter and JetBrains Mono fonts add about 0.8 MB.
@@ -31,7 +32,7 @@ The 13 December builds were 3.7 MB (APK) and 8.1 MB (AAB). Embedding Expo for th
 
 ## To make the real release
 
-1. Deploy the API with the variables in [DEPLOYMENT](DEPLOYMENT.md), including `REDEMPTION_CODE_PEPPER` and `SUPPORT_EMAIL`, then provision the founder code ([PREMIUM](PREMIUM.md)).
+1. Deploy the API with the variables in [DEPLOYMENT](DEPLOYMENT.md), including `REDEMPTION_CODE_PEPPER`, `SUPPORT_EMAIL` and the `GOOGLE_PLAY_*` billing settings, run `npm run migrate` (migration 0006 adds the billing tables), then provision the founder code ([PREMIUM](PREMIUM.md)).
 2. Create a Clerk production instance, register `app.ascend` with your upload key's SHA-256, and get its `pk_live_…` key.
 3. Create an upload keystore and keep it in a password manager; put its details in `android/keystore.properties` (ignored by Git) or in CI secrets.
 4. Build the Expo screen with the same API URL the app will use, then the app:
@@ -42,5 +43,8 @@ The 13 December builds were 3.7 MB (APK) and 8.1 MB (AAB). Embedding Expo for th
    ASCEND_CLERK_PUBLISHABLE_KEY=pk_live_... \
    ./gradlew :app:bundleRelease
    ```
-5. Upload `android/app/build/outputs/bundle/release/app-release.aab` to an internal testing track with Play App Signing, and test on real phones before a staged rollout.
-6. Fill in the Play Console forms and listing from [PLAY_STORE](PLAY_STORE.md), and upload the graphics in `store/`.
+5. Upload `android/app/build/outputs/bundle/release/app-release.aab` to an internal testing track with Play App Signing. The first upload is what lets you create subscriptions in Play Console.
+6. Create the `ascend_premium` subscription and its `monthly` and `yearly` base plans, connect real-time developer notifications, and give the API's service account access ([PREMIUM](PREMIUM.md#setting-it-up-in-google-cloud-and-play-console)).
+7. Add license testers and run the purchase checklist in [TESTING](TESTING.md#google-play-billing) on real phones.
+8. Fill in the Play Console forms and listing from [PLAY_STORE](PLAY_STORE.md) (the Data safety answers now include purchase history), and upload the graphics in `store/`.
+9. Raise `versionCode` in `android/app/build.gradle.kts` for every upload after the first, then move from internal testing to closed testing and a staged production rollout. Nothing is published until you do this in Play Console.

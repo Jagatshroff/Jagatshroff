@@ -7,6 +7,8 @@ import { type Client, type Database, withUser } from "../db/pool.ts";
 import type { FieldCipher } from "../lib/crypto.ts";
 import { localDate } from "../lib/time.ts";
 import type { PlanAi } from "../ai/planner-ai.ts";
+import type { PlayBilling } from "../billing/service.ts";
+import type { PushVerifier } from "../billing/pubsub.ts";
 import { AuthFailureLimiter } from "./auth-limit.ts";
 import { AppError, fromZod } from "./errors.ts";
 
@@ -19,6 +21,10 @@ export interface AppDeps {
   /** Deletes the user at the identity provider (Clerk). Null when no secret key is configured. */
   identity: IdentityAdmin | null;
   now: () => Date;
+  /** Google Play billing. Null when no service account is configured: purchases can't be verified. */
+  play?: PlayBilling | null;
+  /** Checks Pub/Sub push tokens for real-time developer notifications. Null when not configured. */
+  pushVerifier?: PushVerifier | null;
   /** Where request logs go; stdout when unset. Tests use it to check what gets logged. */
   logStream?: NodeJS.WritableStream;
 }

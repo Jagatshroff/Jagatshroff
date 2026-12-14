@@ -271,6 +271,9 @@ class LiveAppE2ETest {
 
     private fun premium(code: String) {
         openMore("Ascend Premium")
+        // This API has no Google Play credentials, so the real config endpoint says billing is off:
+        // the app says so instead of showing plans. Settings checks Restore the same way.
+        waitForScreen("Subscriptions aren't available right now", "Billing state missing")
         tapClickable("Redeem code")
         type("Code", code)
         tapClickable("Redeem")
@@ -295,6 +298,8 @@ class LiveAppE2ETest {
 
     private fun settingsAndSignOut() {
         openMore("Settings")
+        tapClickable("Restore purchases")
+        waitForScreen("Subscriptions aren't available right now", "Restore didn't report that billing is off")
         tapClickable("Dark")
         settle()
         tapClickable("Export my data")

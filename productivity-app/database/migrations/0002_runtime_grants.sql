@@ -19,5 +19,14 @@ BEGIN
             REVOKE INSERT, UPDATE, DELETE ON premium_entitlements FROM app_api;
             GRANT EXECUTE ON FUNCTION redeem_founder_code(bytea) TO app_api;
         END IF;
+        -- Google Play billing (0006): the API role reads its own subscription rows,
+        -- never the encrypted token, and writes nothing. Verification writes through
+        -- the owner role after Google confirms a purchase.
+        IF to_regclass('public.play_subscriptions') IS NOT NULL THEN
+            REVOKE ALL ON play_subscriptions, play_billing_events, play_notifications_seen FROM app_api;
+            GRANT SELECT (id, user_id, product_id, base_plan_id, state, auto_renewing, expires_at,
+                          acknowledged, test_purchase, last_verified_at, created_at, updated_at)
+                ON play_subscriptions TO app_api;
+        END IF;
     END IF;
 END $$;
