@@ -63,14 +63,31 @@ bundled in `res/font` under the SIL Open Font License. The licences are in
 
 | Style | Size / line | Weight | Used for |
 | --- | --- | --- | --- |
-| displaySmall | 32 / 38 | Bold | Welcome headline |
-| headlineMedium | 28 / 34 | Bold | Screen titles |
-| titleLarge | 22 / 28 | SemiBold | Section headers, card titles |
-| titleMedium | 17 / 24 | SemiBold | Row titles |
+| displaySmall | 32 / 38 | SemiBold | Welcome headline |
+| headlineMedium | 28 / 34 | SemiBold | Screen titles |
+| titleLarge | 22 / 28 | Medium | Section headers, card titles |
+| titleMedium | 17 / 24 | Medium | Row titles |
+| labelLarge | 15 / 20 | Medium | Buttons |
 | bodyLarge / bodyMedium | 15 / 22 | Regular | Body |
 | bodySmall | 13 / 18 | Regular | Subtitles, details |
 | labelMedium | 12 / 16 | Medium | Stat labels, group labels |
 | `TimerStyle` | 40 | JetBrains Mono SemiBold | Focus timer |
+
+Hierarchy comes from size and colour, not weight: SemiBold only for screen
+titles, Medium for titles and buttons, Regular for text. Only 28 sp and larger
+gets negative tracking.
+
+## Writing in the interface
+
+- Titles name the screen or the day ("Today"), never a greeting.
+- Sentence case for buttons and labels ("Start focus session").
+- Headlines, labels and buttons have no full stop; sentences in paragraphs do.
+- No exclamation marks, no hype words, no claims that can't be checked.
+
+## Charts
+
+One bar leads. The best value takes the accent and the rest are a neutral
+surface step, so a chart reads at a glance instead of as a block of colour.
 
 ## Shape and spacing
 

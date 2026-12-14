@@ -114,7 +114,7 @@ fun RoutinesScreen(onBack: () -> Unit, vm: RoutinesViewModel = hiltViewModel()) 
         title = "Routines",
         onBack = onBack,
         snackbar = snackbar,
-        subtitle = "Structured sequences for key transitions",
+        subtitle = "Steps you repeat at set times of day",
         actions = { AddButton("New routine", onClick = { newRoutine = true }) },
     ) {
         item { DateStrip(ui.date, vm::select) }

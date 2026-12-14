@@ -61,7 +61,7 @@ class ScreensTest {
     @Test @Config(qualifiers = "w411dp-h891dp")
     fun welcomeOnPhone() {
         val (started, _) = welcome(ThemeMode.Light)
-        compose.onNodeWithText("Take control of your day.").assertIsDisplayed()
+        compose.onNodeWithText("A plan for your week that you can keep").assertIsDisplayed()
         snapshot("welcome-phone-light")
         compose.onNodeWithText("Get started").performClick()
         assertTrue(started())

@@ -228,7 +228,7 @@ class StoreScreenshotsTest {
 
     private fun today(device: String) {
         val vm = TodayViewModel(api(), tasks(), mockk<ReminderScheduler>(relaxed = true))
-        render(device, "1-today") { TodayScreen(displayName = "Alex", onOpen = {}, onStartFocus = { _, _ -> }, vm = vm) }
+        render(device, "1-today") { TodayScreen(onOpen = {}, onStartFocus = { _, _ -> }, vm = vm) }
         compose.onNodeWithText("Draft the project proposal").assertExists()
     }
 

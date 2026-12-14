@@ -36,7 +36,6 @@ import app.ascend.designsystem.Stat
 import app.ascend.feature.tasks.TaskMenu
 import app.ascend.feature.tasks.TaskRow
 import app.ascend.navigation.Routes
-import java.time.LocalTime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.BarChart
@@ -68,7 +67,7 @@ import app.ascend.designsystem.StatTile
 import kotlin.math.roundToInt
 
 @Composable
-fun TodayScreen(displayName: String?, onOpen: (String) -> Unit, onStartFocus: (String, String) -> Unit, vm: TodayViewModel = hiltViewModel()) {
+fun TodayScreen(onOpen: (String) -> Unit, onStartFocus: (String, String) -> Unit, vm: TodayViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
@@ -79,9 +78,8 @@ fun TodayScreen(displayName: String?, onOpen: (String) -> Unit, onStartFocus: (S
     }
 
     ScreenFrame(
-        title = greeting(displayName),
+        title = "Today",
         overline = Dates.brief(ui.date),
-        subtitle = "Let's make today count.",
         snackbar = snackbar,
         actions = { HeaderButton(Icons.Outlined.Refresh, "Refresh", onClick = { vm.refresh() }) },
     ) {
@@ -193,7 +191,7 @@ private fun UpNextCard(task: TaskInstanceEntity, onStart: () -> Unit) {
             task.estimatedMinutes?.let { Text(minutesLabel(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Text(task.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        PrimaryButton("Start Focus Session", onStart, Modifier.fillMaxWidth().padding(top = 4.dp), icon = Icons.Outlined.PlayArrow)
+        PrimaryButton("Start focus session", onStart, Modifier.fillMaxWidth().padding(top = 4.dp), icon = Icons.Outlined.PlayArrow)
     }
 }
 
@@ -237,8 +235,3 @@ private fun ListGroupScope.ActivityRow(a: RoutineActivity, isNext: Boolean, vm: 
     }
 }
 
-private fun greeting(name: String?): String {
-    val hour = LocalTime.now().hour
-    val part = when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
-    return if (name.isNullOrBlank()) part else "$part, $name"
-}

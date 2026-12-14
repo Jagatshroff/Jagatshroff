@@ -123,7 +123,6 @@ fun MainShell(
         NavHost(nav, startDestination = TopLevel.Today.route) {
             composable(TopLevel.Today.route) {
                 TodayScreen(
-                    displayName = displayName,
                     onOpen = { route -> nav.navigate(route) },
                     onStartFocus = { id, title -> nav.navigate(focusRoute(id, title)) },
                 )

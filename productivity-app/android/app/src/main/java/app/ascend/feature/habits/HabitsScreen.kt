@@ -70,7 +70,7 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
     ScreenFrame(
         title = "Habits",
         snackbar = snackbar,
-        subtitle = "Consistency builds momentum",
+        subtitle = "Daily check-ins and streaks",
         actions = { AddButton("New habit", onClick = { creating = true }) },
     ) {
         if (ui.loading) item { LoadingBlock() }

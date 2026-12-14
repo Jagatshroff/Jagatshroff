@@ -74,7 +74,7 @@ fun ChallengesScreen(onBack: () -> Unit, vm: ChallengesViewModel = hiltViewModel
     ScreenFrame("Challenges", onBack = onBack, snackbar = snackbar, subtitle = "Optional goals built on what you log") {
         item {
             Text(
-                "Optional. Progress comes from what you already log, so there's nothing extra to track. Leaving a challenge has no penalty.",
+                "Progress comes from what you already log, so there's nothing extra to track. Leaving a challenge has no penalty.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

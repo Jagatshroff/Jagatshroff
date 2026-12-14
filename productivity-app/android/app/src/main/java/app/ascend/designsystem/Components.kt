@@ -524,8 +524,11 @@ fun ReadableColumn(modifier: Modifier = Modifier, content: @Composable ColumnSco
 @Composable
 fun BarChart(values: List<Pair<String, Float>>, modifier: Modifier = Modifier, height: Dp = 120.dp, unit: String = "", color: Color = Color.Unspecified) {
     val max = (values.maxOfOrNull { it.second } ?: 0f).coerceAtLeast(1f)
-    val bar = if (color == Color.Unspecified) MaterialTheme.colorScheme.tertiary else color
+    // One bar leads: the best day takes the accent, the rest are a neutral step.
+    val lead = if (color == Color.Unspecified) MaterialTheme.colorScheme.tertiary else color
+    val bar = MaterialTheme.colorScheme.surfaceContainerHighest
     val empty = MaterialTheme.colorScheme.surfaceContainerHigh
+    val best = values.indexOfFirst { it.second == max && it.second > 0f }
     val description = values.joinToString { "${it.first}: ${it.second.toInt()}$unit" }
     Column(modifier.semantics(mergeDescendants = true) { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.fillMaxWidth().height(height)) {
@@ -535,7 +538,7 @@ fun BarChart(values: List<Pair<String, Float>>, modifier: Modifier = Modifier, h
             values.forEachIndexed { index, (_, value) ->
                 val h = if (value <= 0f) size.height * 0.2f else (size.height * (value / max)).coerceAtLeast(8.dp.toPx())
                 drawRoundRect(
-                    color = if (value <= 0f) empty else bar,
+                    color = when { value <= 0f -> empty; index == best -> lead; else -> bar },
                     topLeft = Offset(index * slot + (slot - barWidth) / 2, size.height - h),
                     size = Size(barWidth, h),
                     cornerRadius = radius,
@@ -543,8 +546,14 @@ fun BarChart(values: List<Pair<String, Float>>, modifier: Modifier = Modifier, h
             }
         }
         Row(Modifier.fillMaxWidth()) {
-            values.forEach { (label, _) ->
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            values.forEachIndexed { index, (label, _) ->
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (index == best) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }

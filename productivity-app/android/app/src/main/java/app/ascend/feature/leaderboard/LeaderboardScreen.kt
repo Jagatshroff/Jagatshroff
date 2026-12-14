@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -144,7 +145,7 @@ fun LeaderboardScreen(onBack: () -> Unit, vm: LeaderboardViewModel = hiltViewMod
                 Text("${e.points}", style = MaterialTheme.typography.titleMedium.merge(NumericStyle))
                 if (!e.isCurrentUser && !e.nameHidden && e.entryId != null) {
                     IconButton(onClick = { haptics.performHapticFeedback(HapticFeedbackType.ContextClick); reporting = e }) {
-                        Icon(Icons.Outlined.Flag, contentDescription = "Report ${e.displayName}'s name")
+                        Icon(Icons.Outlined.Flag, contentDescription = "Report ${e.displayName}'s name", tint = app.ascend.designsystem.AscendColors.textMuted, modifier = Modifier.size(20.dp))
                     }
                 } else {
                     Spacer(Modifier.width(48.dp))

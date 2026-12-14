@@ -27,12 +27,12 @@ DARK = {"bg": (13, 17, 23), "title": (244, 246, 250), "sub": (166, 176, 192), "e
 
 SHOTS = [
     # (render name, title, accent word in title, subtitle, dark)
-    ("1-today", "Your day, planned.", "planned.", "Tasks, routines and habits in one view.", True),
-    ("2-habits", "Streaks you can see.", "see.", "Every day of the week at a glance.", True),
-    ("3-focus", "Protect your focus.", "focus.", "Pause the apps you choose until the session ends.", True),
-    ("4-reports", "See what works.", "works.", "Each week compared with the one before.", True),
-    ("5-goals", "Goals, step by step.", "step by step.", "Milestones and progress, updated in a tap.", True),
-    ("6-leaderboard", "Friendly competition.", "competition.", "Leave the leaderboard any time in Settings.", True),
+    ("1-today", "Your day, planned", "planned", "Tasks, routines and habits in one view", True),
+    ("2-habits", "Streaks you can see", "see", "Every day of the week at a glance", True),
+    ("3-focus", "Protect your focus", "focus", "Pause the apps you choose until the session ends", True),
+    ("4-reports", "See what works", "works", "Each week compared with the one before", True),
+    ("5-goals", "Goals, step by step", "step by step", "Milestones and progress, updated in a tap", True),
+    ("6-leaderboard", "Friendly competition", "competition", "Leave the leaderboard any time in Settings", True),
 ]
 
 

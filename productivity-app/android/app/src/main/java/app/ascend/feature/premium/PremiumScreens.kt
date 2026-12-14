@@ -3,9 +3,9 @@ package app.ascend.feature.premium
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -331,7 +331,7 @@ private fun PlansPanel(
     onRetry: () -> Unit,
 ) {
     Panel {
-        Text("Premium", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        Text("Plans", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         Text(
             "Premium pays for Ascend's development. Every feature stays available to everyone, with or without it.",
             style = MaterialTheme.typography.bodyMedium,
@@ -528,7 +528,7 @@ private fun Success(alreadyActive: Boolean, onDone: () -> Unit) {
     LaunchedEffect(Unit) { shown = true }
     val scale by animateFloatAsState(
         if (shown) 1f else 0.6f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        animationSpec = tween(260, easing = FastOutSlowInEasing),
         label = "check",
     )
     Column(

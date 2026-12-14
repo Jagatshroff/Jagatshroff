@@ -72,7 +72,6 @@ import androidx.compose.ui.text.style.TextAlign
 import app.ascend.designsystem.ChoiceChips
 import app.ascend.designsystem.OptionCard
 import app.ascend.designsystem.SectionHeader
-import app.ascend.designsystem.Tag
 import app.ascend.designsystem.TimerStyle
 
 @Composable
@@ -88,7 +87,7 @@ fun FocusScreen(taskInstanceId: String?, taskTitle: String?, vm: FocusViewModel 
         "Focus",
         subtitle = "Protect your attention",
         snackbar = snackbar,
-        actions = { if (todayMinutes != null && todayMinutes > 0) Tag("${minutesLabel(todayMinutes)} today", color = MaterialTheme.colorScheme.tertiary) },
+        actions = { if (todayMinutes != null && todayMinutes > 0) Text("${minutesLabel(todayMinutes)} today", style = MaterialTheme.typography.bodyMedium.merge(NumericStyle), color = MaterialTheme.colorScheme.onSurfaceVariant) },
     ) {
         val s = session
         when {

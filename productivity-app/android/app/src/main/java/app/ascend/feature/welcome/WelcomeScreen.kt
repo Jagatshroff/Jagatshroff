@@ -40,20 +40,15 @@ fun WelcomeScreen(onGetStarted: () -> Unit, onSignIn: () -> Unit) {
             GrowthIllustration()
             Spacer(Modifier.height(40.dp))
             Text(
-                "Take control of your day.",
+                "A plan for your week that you can keep",
                 style = MaterialTheme.typography.displaySmall,
                 modifier = Modifier.semantics { heading() },
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                "Build better habits. Protect your attention. Make consistent progress.",
+                "Answer a few questions about your week and Ascend drafts a realistic plan you can edit. " +
+                    "Tasks, habits, routines and a focus timer then help you stick to it.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Answer a few questions about your week and Ascend drafts a realistic plan you can edit.",
-                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(40.dp))
