@@ -19,7 +19,14 @@ sealed interface AuthStep {
     /** The account has a second factor that this build doesn't support yet. */
     data object SecondFactorRequired : AuthStep
     data class Error(val message: String, val field: String? = null) : AuthStep
+    /** The person closed the Google or Apple page without finishing. Not an error. */
+    data object Cancelled : AuthStep
+    /** A new Google or Apple account didn't share a first name; ask for one. */
+    data object NeedsFirstName : AuthStep
 }
+
+/** Social sign-in providers the app has buttons for. Each shows only when it is on in Clerk. */
+enum class SocialProvider(val label: String) { Google("Google"), Apple("Apple") }
 
 /**
  * Authentication goes through Clerk only. The app never stores passwords; it
@@ -36,6 +43,12 @@ interface AuthRepository {
     suspend fun resendSignUpCode(): AuthStep
     suspend fun startPasswordReset(email: String): AuthStep
     suspend fun completePasswordReset(code: String, newPassword: String): AuthStep
+    /** The providers switched on in the Clerk dashboard, read from Clerk's settings at runtime. */
+    fun socialProviders(): Set<SocialProvider>
+    /** Signs in, or signs up when the account is new. Opens Google's or Apple's own page. */
+    suspend fun signInWith(provider: SocialProvider): AuthStep
+    /** Completes a Google or Apple sign-up that returned [AuthStep.NeedsFirstName]. */
+    suspend fun finishSocialSignUp(firstName: String): AuthStep
     suspend fun signOut()
     /** A fresh session token for API calls, or null when signed out. */
     suspend fun sessionToken(forceRefresh: Boolean = false): String?

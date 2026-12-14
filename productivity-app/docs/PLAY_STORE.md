@@ -171,7 +171,7 @@ in the app, and at `/delete-account`.
 
 | Data type (Play category) | Collected | Shared | Optional | Purpose | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Personal info → Email address | Yes | No | No | Account management | Held by Clerk, the sign-in provider. Passwords are never stored by Ascend. |
+| Personal info → Email address | Yes | No | No | Account management | Held by Clerk, the sign-in provider. Passwords are never stored by Ascend. With Google or Apple sign-in, the address comes from that provider (Apple may give a relay address). |
 | Personal info → Name | Yes | No | Yes | App functionality | Display name, shown on the leaderboard unless the person turns that off in Settings. |
 | Personal info → User IDs | Yes | No | No | Account management, App functionality | Clerk user id. |
 | App activity → Other user-generated content | Yes | No | No | App functionality | Tasks, routines, habits, goals, notes and reflections. |

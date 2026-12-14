@@ -70,7 +70,21 @@ fun AuthScreen(startWithSignUp: Boolean, onBack: () -> Unit, vm: AuthViewModel =
             ui.error?.let { ErrorNotice(it) }
 
             when (ui.stage) {
-                AuthStage.Form -> FormFields(ui, vm)
+                AuthStage.Form -> {
+                    if (ui.mode == AuthMode.SignIn || ui.mode == AuthMode.SignUp) {
+                        SocialButtons(ui.social, busy = ui.socialBusy, enabled = !ui.busy, onClick = vm::signInWith)
+                    }
+                    FormFields(ui, vm)
+                }
+                AuthStage.SocialFirstName -> OutlinedTextField(
+                    value = ui.firstName,
+                    onValueChange = { v -> vm.edit { copy(firstName = v.take(60)) } },
+                    label = { Text("First name") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { vm.submit() }),
+                    modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.PersonFirstName },
+                )
                 AuthStage.VerifySignUp, AuthStage.VerifySignIn -> CodeField(ui.code, onChange = { v -> vm.edit { copy(code = v.filter(Char::isDigit).take(6)) } }, onDone = vm::submit)
                 AuthStage.ResetCode -> {
                     CodeField(ui.code, onChange = { v -> vm.edit { copy(code = v.filter(Char::isDigit).take(6)) } }, onDone = {})
@@ -84,7 +98,7 @@ fun AuthScreen(startWithSignUp: Boolean, onBack: () -> Unit, vm: AuthViewModel =
             }
 
             if (ui.stage != AuthStage.SecondFactor) {
-                PrimaryButton(primaryLabel(ui), vm::submit, Modifier.fillMaxWidth(), loading = ui.busy)
+                PrimaryButton(primaryLabel(ui), vm::submit, Modifier.fillMaxWidth(), enabled = ui.socialBusy == null, loading = ui.busy && ui.socialBusy == null)
             }
             if (ui.stage in setOf(AuthStage.VerifySignIn, AuthStage.VerifySignUp, AuthStage.ResetCode)) {
                 QuietButton("Send a new code", vm::resend, Modifier.fillMaxWidth())
@@ -92,7 +106,8 @@ fun AuthScreen(startWithSignUp: Boolean, onBack: () -> Unit, vm: AuthViewModel =
             if (ui.stage == AuthStage.Form || ui.stage == AuthStage.SecondFactor) SwitchLinks(ui.mode, vm::setMode)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Sign-in is handled by Clerk. Ascend never sees or stores your password.",
+                "Sign-in is handled by Clerk. Ascend never sees or stores your password. " +
+                    "By continuing, including with Google or Apple, you agree to how Ascend uses your data.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -107,6 +122,7 @@ private fun heading(ui: AuthUi): Pair<String, String> = when (ui.stage) {
     AuthStage.VerifySignIn -> "Check your email" to "Enter the code we sent to sign you in."
     AuthStage.ResetCode -> "Choose a new password" to "Enter the code from your email and a new password."
     AuthStage.SecondFactor -> "One more step" to "Your account asks for a second factor."
+    AuthStage.SocialFirstName -> "One last thing" to "What should we call you? This is the name you'll see in the app."
     AuthStage.Form -> when (ui.mode) {
         AuthMode.SignUp -> "Create your account" to "It takes a minute. You can delete it any time."
         AuthMode.SignIn -> "Welcome back" to "Sign in to pick up where you left off."
@@ -122,6 +138,7 @@ private fun primaryLabel(ui: AuthUi) = when (ui.stage) {
         AuthMode.EmailCode, AuthMode.Reset -> "Email me a code"
     }
     AuthStage.ResetCode -> "Save new password"
+    AuthStage.SocialFirstName -> "Finish"
     else -> "Continue"
 }
 

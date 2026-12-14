@@ -14,6 +14,10 @@ import com.clerk.api.signin.sendCode
 import com.clerk.api.signin.sendResetPasswordEmailCode
 import com.clerk.api.signin.verifyCode
 import com.clerk.api.signup.SignUp
+import com.clerk.api.signup.update
+import com.clerk.api.sso.OAuthProvider
+import com.clerk.api.sso.OAuthResult
+import com.clerk.api.sso.SSOCancellationException
 import com.clerk.api.signup.sendCode as sendSignUpCode
 import com.clerk.api.signup.verifyCode as verifySignUp
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -120,6 +124,59 @@ class ClerkAuthRepository @Inject constructor(@ApplicationContext private val co
         }
     }
 
+    override fun socialProviders(): Set<SocialProvider> {
+        if (!configured) return emptySet()
+        val on = Clerk.socialProviders.values.filter { it.enabled && it.authenticatable }.map { it.strategy }.toSet()
+        return SocialProvider.entries.filter { it.strategy in on }.toSet()
+    }
+
+    override suspend fun signInWith(provider: SocialProvider): AuthStep {
+        val result = when {
+            // Google's own account picker when the instance has a One Tap client ID; otherwise a browser tab.
+            provider == SocialProvider.Google && Clerk.isGoogleOneTapEnabled -> Clerk.auth.signInWithGoogleOneTap(transferable = true)
+            else -> Clerk.auth.signInWithOAuth(provider.oauth, transferable = true)
+        }
+        if (result is ClerkResult.Failure && result.throwable is SSOCancellationException) return AuthStep.Cancelled
+        return result.toStep { it.outcome() }
+    }
+
+    override suspend fun finishSocialSignUp(firstName: String): AuthStep {
+        val signUp = pendingSignUp ?: Clerk.auth.currentSignUp ?: return AuthStep.Error("Start again: the sign-up expired.")
+        return signUp.update {
+            this.firstName = firstName.trim()
+            legalAccepted = true
+        }.toStep { it.socialOutcome(consentSent = true) }
+    }
+
+    private suspend fun OAuthResult.outcome(): AuthStep = when (val o = outcome) {
+        is OAuthResult.Outcome.SignIn -> o.signIn.outcome()
+        is OAuthResult.Outcome.SignUp -> o.signUp.socialOutcome()
+        // The provider flow finished and Clerk already activated the session.
+        OAuthResult.Outcome.Empty -> if (Clerk.session != null) AuthStep.Done else AuthStep.Error("We couldn't finish signing you in. Try again.")
+    }
+
+    /**
+     * A new account from Google or Apple. Consent is given by tapping Continue under the
+     * privacy notice, so it's sent here; a missing first name is asked for; anything else
+     * this app doesn't collect is reported plainly.
+     */
+    private suspend fun SignUp.socialOutcome(consentSent: Boolean = false): AuthStep {
+        pendingSignUp = this
+        if (status == SignUp.Status.COMPLETE) return AuthStep.Done
+        val missing = missingFields.toSet()
+        return when {
+            missing.isEmpty() || !socialFillable(missing) || consentSent ->
+                AuthStep.Error("Your account needs more details than this app collects. Sign up with email instead.")
+            "first_name" in missing -> AuthStep.NeedsFirstName
+            else -> update { legalAccepted = true }.toStep { it.socialOutcome(consentSent = true) }
+        }
+    }
+
+    private val SocialProvider.oauth: OAuthProvider get() = when (this) {
+        SocialProvider.Google -> OAuthProvider.GOOGLE
+        SocialProvider.Apple -> OAuthProvider.APPLE
+    }
+
     override suspend fun signOut() {
         if (configured) Clerk.auth.signOut()
         pendingSignIn = null
@@ -160,3 +217,11 @@ class ClerkAuthRepository @Inject constructor(@ApplicationContext private val co
         }
     }
 }
+
+private val SocialProvider.strategy: String get() = when (this) {
+    SocialProvider.Google -> "oauth_google"
+    SocialProvider.Apple -> "oauth_apple"
+}
+
+/** Fields a Google or Apple sign-up can still be completed with: consent and a first name. */
+internal fun socialFillable(missing: Set<String>): Boolean = missing.all { it == "legal_accepted" || it == "first_name" }

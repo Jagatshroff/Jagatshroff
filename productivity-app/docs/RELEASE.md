@@ -17,7 +17,7 @@ The release files are deliberately not a shippable release: Ascend has no hosted
 ## Checks run on these builds
 
 - Backend: typecheck and 199 tests (15 files, including the 72-test security suite) pass against PostgreSQL 16; `npm audit` finds 0 vulnerabilities.
-- Android: 69 unit and Robolectric tests pass; lint has 0 errors.
+- Android: 79 unit and Robolectric tests pass; lint has 0 errors.
 - The release APK and AAB build with R8 and resource shrinking: APK 65 MB, AAB 34 MB, debug APK 158 MB.
 - Package names and versions checked with `aapt2`; the debug APK's signature verified with `apksigner`.
 - The unpacked APKs and AAB were searched for Clerk secret keys, private keys, founder-code patterns and server variable names: none found. The only Clerk value inside is the publishable key, which is public by design.

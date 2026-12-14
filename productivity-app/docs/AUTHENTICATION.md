@@ -9,7 +9,7 @@ Clerk handles every credential. Ascend stores only the Clerk user id.
 3. The API verifies it with `@clerk/backend`'s `verifyToken` (signature, expiry, not-before, optional issuer). It also requires the session-token header category Clerk issues, a `sub` that starts with `user_`, rejects `sts: pending`, and checks `azp` against `CLERK_AUTHORIZED_PARTIES` when the claim is present.
 4. The `sub` is mapped to an internal user. Any user id in a body or URL is ignored for identity purposes.
 
-Supported flows in the app: email + password sign-up with email code verification, password sign-in, email-code sign-in, password reset by email code, sign-out. Accounts with a second factor are told this build can't complete it yet (it doesn't fake it).
+Supported flows in the app: Continue with Google, Continue with Apple, email + password sign-up with email code verification, password sign-in, email-code sign-in, password reset by email code, sign-out. Accounts with a second factor are told this build can't complete it yet (it doesn't fake it).
 
 ## Setting up Clerk
 
@@ -26,6 +26,29 @@ The Ascend application's development instance (`free-dragon-6857.clerk.accounts.
 The API still needs that instance's secret key in `CLERK_SECRET_KEY` (Dashboard → API keys, or `clerk env pull` after `clerk auth login`). It isn't in the repository.
 
 A build without a publishable key shows a "sign-in isn't set up" screen instead of a broken form.
+
+## Google and Apple sign-in
+
+The sign-in and sign-up screens show **Continue with Google** and **Continue with Apple** above the email form. Each button appears only when that provider is switched on in Clerk: the app reads `Clerk.socialProviders` at runtime, so turning one off in the dashboard hides it without a new build.
+
+- **Google** uses Google's own account picker (Credential Manager, "One Tap") when the Clerk instance has a Google One Tap client ID, and otherwise Google's page in a browser tab.
+- **Apple** opens Apple's page in a browser tab. On Android this is the only way Apple supports.
+- The browser tab returns to the app through `clerk://app.ascend.callback` (`clerk://app.ascend.debug.callback` for debug builds), handled by the Clerk SDK. Both are allowlisted in the instance's redirect URLs.
+- One button covers sign-in and sign-up: a new Google or Apple account becomes a new Ascend account. If the provider doesn't share a first name (Apple can withhold it), the app asks for one. Tapping Continue under the privacy notice is the consent Clerk records.
+- Closing the provider page just returns to the form with no error.
+- The backend needs no change: a Google or Apple session is an ordinary Clerk session, verified the same way.
+
+### Development instance
+
+Google and Apple are on, using Clerk's shared development credentials, so they work in debug builds with no Google or Apple setup. The consent screen shows Clerk's name rather than Ascend's while those are used.
+
+### Before launch (production instance)
+
+Shared credentials don't exist in production. Set up each provider with your own credentials, in the Clerk Dashboard under **SSO connections**:
+
+1. **Google**: in Google Cloud, create an OAuth client of type *Web application* with Clerk's authorized redirect URI (shown in the dashboard), and paste its client ID and secret into Clerk. For the native account picker, also create an *Android* OAuth client for package `app.ascend` with your upload and Play app-signing SHA-1 fingerprints, and set the web client ID as Clerk's Google One Tap client ID.
+2. **Apple**: in the Apple Developer portal, create a Services ID with Clerk's return URL, a Sign in with Apple key, and enter the Services ID, Team ID, Key ID and key in Clerk. This needs a paid Apple Developer account.
+3. Allowlist `clerk://app.ascend.callback` in the production instance's redirect URLs.
 
 ## Account deletion
 

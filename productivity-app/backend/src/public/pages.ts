@@ -67,7 +67,7 @@ function privacyBody(contact: string | undefined) {
 
 <h2>What we collect</h2>
 <ul>
-  <li><strong>Account</strong>: your email address and sign-in details, held by our sign-in provider, Clerk. Ascend never sees or stores your password.</li>
+  <li><strong>Account</strong>: your email address and sign-in details, held by our sign-in provider, Clerk. Ascend never sees or stores your password. If you continue with Google or Apple, they share your name, email address and, for Google, your profile picture with Clerk; Apple may give a private relay address instead of your email. Ascend never receives your Google or Apple password.</li>
   <li><strong>Profile</strong>: a display name, an age range, your time zone, and optionally a picture link.</li>
   <li><strong>Planning answers</strong>: what you tell us during setup: sleep times, fixed commitments, goals, preferred times, the activities you want, and the challenges you'd like help with.</li>
   <li><strong>What you create</strong>: tasks, routines, habits and their logs, goals and milestones, focus sessions with your reflections, challenge progress and points.</li>
@@ -88,7 +88,7 @@ function privacyBody(contact: string | undefined) {
 
 <h2>Who else handles it</h2>
 <ul>
-  <li><strong>Clerk</strong> provides sign-in and holds your email address and credentials.</li>
+  <li><strong>Clerk</strong> provides sign-in and holds your email address and credentials. Google and Apple are involved only when you choose to sign in with them.</li>
   <li><strong>Our hosting and database providers</strong> store the data above on our behalf.</li>
   <li><strong>Anthropic</strong> (only when AI planning is switched on): to draft your plan we send your weekly schedule shape, chosen activities, goals and preferred times. We don't send your name, email, age range, Break the Cycle entries or anything else. Anthropic processes this on our behalf to return a draft.</li>
 </ul>

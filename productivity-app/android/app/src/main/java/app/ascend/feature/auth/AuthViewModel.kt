@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.ascend.core.auth.AuthRepository
 import app.ascend.core.auth.AuthStep
+import app.ascend.core.auth.SocialProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +16,7 @@ import kotlinx.coroutines.launch
 enum class AuthMode { SignIn, SignUp, EmailCode, Reset }
 
 /** Which step of the current flow is on screen. */
-enum class AuthStage { Form, VerifySignUp, VerifySignIn, ResetCode, SecondFactor }
+enum class AuthStage { Form, VerifySignUp, VerifySignIn, ResetCode, SecondFactor, SocialFirstName }
 
 data class AuthUi(
     val mode: AuthMode = AuthMode.SignUp,
@@ -26,6 +27,10 @@ data class AuthUi(
     val code: String = "",
     val newPassword: String = "",
     val busy: Boolean = false,
+    /** Which social button is waiting on Google or Apple, so only that one shows progress. */
+    val socialBusy: SocialProvider? = null,
+    /** Google and Apple, when switched on in Clerk. */
+    val social: List<SocialProvider> = emptyList(),
     val error: String? = null,
     val info: String? = null,
 )
@@ -40,7 +45,7 @@ object AuthInput {
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(private val auth: AuthRepository) : ViewModel() {
-    private val _ui = MutableStateFlow(AuthUi())
+    private val _ui = MutableStateFlow(AuthUi(social = SocialProvider.entries.filter { it in auth.socialProviders() }))
     val ui: StateFlow<AuthUi> = _ui.asStateFlow()
 
     fun setMode(mode: AuthMode) = _ui.update { it.copy(mode = mode, stage = AuthStage.Form, error = null, info = null, code = "") }
@@ -60,6 +65,7 @@ class AuthViewModel @Inject constructor(private val auth: AuthRepository) : View
             AuthStage.VerifySignUp, AuthStage.VerifySignIn -> AuthInput.codeError(s.code)
             AuthStage.ResetCode -> AuthInput.codeError(s.code) ?: AuthInput.passwordError(s.newPassword)
             AuthStage.SecondFactor -> null
+            AuthStage.SocialFirstName -> if (s.firstName.isBlank()) "Enter your first name." else null
         }
         if (problem != null) {
             _ui.update { it.copy(error = problem) }
@@ -79,8 +85,18 @@ class AuthViewModel @Inject constructor(private val auth: AuthRepository) : View
                 AuthStage.VerifySignIn -> auth.verifySignInCode(s.code.trim())
                 AuthStage.ResetCode -> auth.completePasswordReset(s.code.trim(), s.newPassword)
                 AuthStage.SecondFactor -> AuthStep.SecondFactorRequired
+                AuthStage.SocialFirstName -> auth.finishSocialSignUp(s.firstName.trim())
             }
             _ui.update { it.applyStep(step) }
+        }
+    }
+
+    fun signInWith(provider: SocialProvider) {
+        if (_ui.value.busy) return
+        _ui.update { it.copy(busy = true, socialBusy = provider, error = null, info = null) }
+        viewModelScope.launch {
+            val step = auth.signInWith(provider)
+            _ui.update { it.copy(socialBusy = null).applyStep(step) }
         }
     }
 
@@ -115,4 +131,6 @@ fun AuthUi.applyStep(step: AuthStep): AuthUi = when (step) {
     )
     AuthStep.SecondFactorRequired -> copy(busy = false, stage = AuthStage.SecondFactor)
     is AuthStep.Error -> copy(busy = false, error = step.message)
+    AuthStep.Cancelled -> copy(busy = false)
+    AuthStep.NeedsFirstName -> copy(busy = false, stage = AuthStage.SocialFirstName, info = null)
 }

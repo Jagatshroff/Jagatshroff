@@ -30,7 +30,7 @@ Recorded on the 4-CPU development container, API and PostgreSQL on the same mach
 
 This shows one API process handles this mix with headroom. It doesn't prove 50,000 users: that needs a run against production-like infrastructure with realistic traffic. See the scaling notes in [ARCHITECTURE](ARCHITECTURE.md).
 
-### Android (`android/app/src/test`, JUnit + Robolectric): 69 tests in 10 classes, all passing
+### Android (`android/app/src/test`, JUnit + Robolectric): 79 tests in 11 classes, all passing
 
 - `FocusSessionTest`: remaining and elapsed time across restarts, finishing capped at the end time, saving and reading a session, blocked-attempt debounce, which packages are blocked, the strict early-exit wait, the clock format.
 - `SyncAndAuthTest`: outbox retry/drop decisions (including 401), sign-in step handling.
@@ -38,6 +38,7 @@ This shows one API process handles this mix with headroom. It doesn't prove 50,0
 - `OnboardingTest` and `OnboardingViewModelTest`: section checks, encoding, resume, skip and save.
 - `TaskDaoTest`: Room queries on an in-memory database.
 - `PremiumTest`: Premium is unknown (so off) until the server answers, an offline check never turns it on, a known answer survives going offline and clears on sign-out, redemption success and the generic rejection, short input isn't sent, plain-language headlines, and the seven-day streak's day and week counting, labels and per-day shades.
+- `SocialSignInTest`: Continue with Google and Continue with Apple appear only when Clerk has them on, in light and dark; a tap passes the right provider; closing the provider page shows no error; a new account without a name is asked for one (and an empty name isn't sent); provider errors are shown; only consent and a first name are filled in automatically.
 - `IntentSafetyTest`: the launcher activity ignores routes outside its allow-list.
 - `StoreScreenshotsTest`: renders Today, Habits, Focus, Reports, Goals, Leaderboard and Premium with their real view models over a mocked API, at phone and tablet sizes, and draws the launcher icon; these are the Play Store screenshots (see `store/README.md`).
 - `ScreensTest`: renders the welcome screen at phone and tablet widths in light and dark, the seven-day streak in light and dark, and the Redeem Premium Code screen; can save PNGs for review.
