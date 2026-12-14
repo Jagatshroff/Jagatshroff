@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.ascend.core.data.TaskInstanceEntity
@@ -88,7 +90,7 @@ class StoreScreenshotsTest {
 
     private val today = LocalDate.now()
 
-    private fun render(device: String, name: String, mode: ThemeMode = ThemeMode.Light, content: @Composable () -> Unit) {
+    private fun render(device: String, name: String, mode: ThemeMode = ThemeMode.Dark, content: @Composable () -> Unit) {
         compose.setContent {
             AscendTheme(mode) {
                 Surface(color = MaterialTheme.colorScheme.background) { content() }
@@ -233,7 +235,7 @@ class StoreScreenshotsTest {
     private fun habits(device: String) {
         val vm = HabitsViewModel(api())
         render(device, "2-habits") { HabitsScreen(vm = vm) }
-        compose.onNodeWithText("Read 20 pages").assertExists()
+        compose.onAllNodesWithText("Read 20 pages").onFirst().assertExists()
     }
 
     private fun focus(device: String) {

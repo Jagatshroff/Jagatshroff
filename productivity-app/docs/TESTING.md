@@ -59,7 +59,7 @@ Lint: 0 errors. The remaining warnings are style suggestions (KTX helpers, param
 
 1. **Open and sign in.** It opens the app, chooses "I already have an account" and signs in with email and password. Clerk's new-device check then emails a code, which it enters.
 2. **Onboarding and the first plan.** It fills in all nine onboarding sections, generates the first plan and approves it.
-3. **Every screen.** It opens every tab and every screen under More, and checks none shows an error.
+3. **Every screen.** It opens every tab and every screen under Profile, and checks none shows an error.
 4. **Every feature:**
    - adds a task and completes it (+10 points);
    - moves a planned task to tomorrow;
@@ -85,6 +85,8 @@ Put them in a properties file outside the repository (`email=`, `password=`, `fo
 ```bash
 ./gradlew :app:testDebugUnitTest --tests app.ascend.LiveAppE2ETest -Pascend.e2e=/path/outside/repo/e2e.properties -Pascend.apiBaseUrl=http://127.0.0.1:8080/
 ```
+
+Add `-Pascend.screenshots` to save a picture of each step (61 of them, `e2e-01-welcome.png` to `e2e-61-ascend-premium.png`) in `app/build/screenshots/`. They are the quickest way to check the whole app after a design change.
 
 On 14 December it passed in about three minutes. Getting it to pass found and fixed these bugs:
 

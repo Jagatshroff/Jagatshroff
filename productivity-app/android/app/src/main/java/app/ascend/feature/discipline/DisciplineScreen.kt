@@ -70,7 +70,7 @@ fun DisciplineScreen(onBack: () -> Unit, vm: DisciplineViewModel = hiltViewModel
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.load() }
-    ScreenFrame("Screen time", onBack = onBack) {
+    ScreenFrame("Screen time", onBack = onBack, subtitle = "See where your phone time goes") {
         if (!ui.hasAccess) {
             item {
                 Panel {

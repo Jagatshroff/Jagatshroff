@@ -1,14 +1,20 @@
 package app.ascend.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItemColors
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,11 +46,11 @@ import app.ascend.feature.today.TodayScreen
 import app.ascend.focus.ui.FocusScreen
 
 enum class TopLevel(val route: String, val label: String, val icon: ImageVector) {
-    Today("today", "Today", Icons.Outlined.WbSunny),
-    Tasks("tasks", "Tasks", Icons.Outlined.CheckCircle),
-    Habits("habits", "Habits", Icons.Outlined.Repeat),
+    Today("today", "Home", Icons.Outlined.Home),
+    Tasks("tasks", "Planner", Icons.Outlined.CalendarToday),
+    Habits("habits", "Habits", Icons.Outlined.CheckCircle),
     Focus("focus", "Focus", Icons.Outlined.Timer),
-    More("more", "More", Icons.Outlined.Menu),
+    More("more", "Profile", Icons.Outlined.Person),
 }
 
 object Routes {
@@ -83,6 +89,19 @@ fun MainShell(
         }
     }
 
+    // As designed: a surface bar, and the selected tab in purple with no pill behind it.
+    val scheme = MaterialTheme.colorScheme
+    val itemColors = NavigationSuiteItemColors(
+        navigationBarItemColors = NavigationBarItemDefaults.colors(
+            selectedIconColor = scheme.primary, selectedTextColor = scheme.primary, indicatorColor = Color.Transparent,
+            unselectedIconColor = scheme.onSurfaceVariant, unselectedTextColor = scheme.onSurfaceVariant,
+        ),
+        navigationRailItemColors = NavigationRailItemDefaults.colors(
+            selectedIconColor = scheme.primary, selectedTextColor = scheme.primary, indicatorColor = scheme.surfaceContainerHigh,
+            unselectedIconColor = scheme.onSurfaceVariant, unselectedTextColor = scheme.onSurfaceVariant,
+        ),
+        navigationDrawerItemColors = NavigationSuiteDefaults.itemColors().navigationDrawerItemColors,
+    )
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             TopLevel.entries.forEach { dest ->
@@ -90,10 +109,16 @@ fun MainShell(
                     selected = current == dest.route,
                     onClick = { nav.navigateTop(dest.route) },
                     icon = { Icon(dest.icon, contentDescription = null) },
-                    label = { Text(dest.label) },
+                    label = { Text(dest.label, style = MaterialTheme.typography.labelMedium) },
+                    colors = itemColors,
                 )
             }
         },
+        navigationSuiteColors = NavigationSuiteDefaults.colors(
+            navigationBarContainerColor = scheme.surfaceContainer,
+            navigationRailContainerColor = scheme.surfaceContainer,
+        ),
+        containerColor = scheme.background,
     ) {
         NavHost(nav, startDestination = TopLevel.Today.route) {
             composable(TopLevel.Today.route) {
@@ -119,7 +144,7 @@ fun MainShell(
                     taskTitle = backStack.arguments?.getString("title"),
                 )
             }
-            composable(TopLevel.More.route) { MoreScreen(onOpen = { nav.navigate(it) }) }
+            composable(TopLevel.More.route) { MoreScreen(onOpen = { nav.navigate(it) }, displayName = displayName, onSignOut = onSignedOut) }
             composable(Routes.ROUTINES) { RoutinesScreen(onBack = nav::popBackStack) }
             composable(Routes.GOALS) { GoalsScreen(onBack = nav::popBackStack) }
             composable(Routes.CYCLE) { CycleScreen(onBack = nav::popBackStack) }

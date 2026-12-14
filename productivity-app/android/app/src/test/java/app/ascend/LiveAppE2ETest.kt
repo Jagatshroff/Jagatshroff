@@ -1,5 +1,7 @@
 package app.ascend
 
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -82,14 +84,17 @@ class LiveAppE2ETest {
         s!!
         // 1. Opening the app: Clerk initialises and the welcome screen shows.
         waitFor("Get started")
+        checkpoint("welcome")
         tap("I already have an account")
         waitFor("Welcome back")
+        checkpoint("sign in")
         type("Email", s.getProperty("email"))
         type("Password", s.getProperty("password"))
         tap("Sign in")
         // 2. A fresh install is a new device to Clerk (Client Trust): it emails a code first.
         //    Test addresses (+clerk_test) on a development instance accept 424242.
         waitFor("This is a new device", substring = true)
+        checkpoint("new device code")
         type("6-digit code", "424242")
         tap("Continue")
         // 3. Signed in: the app loads the account from the API and starts onboarding.
@@ -101,13 +106,13 @@ class LiveAppE2ETest {
         checkpoint("plan")
         tap("Approve plan")
         // 5. The main app: every top-level destination and every screen under More opens cleanly.
-        waitFor("More", timeoutMs = 30_000)
-        for (tab in listOf("Today", "Tasks", "Habits", "Focus")) visitTab(tab)
-        visitTab("Today")
+        waitFor("Profile", timeoutMs = 30_000)
+        for (tab in listOf("Home", "Planner", "Habits", "Focus")) visitTab(tab)
+        visitTab("Home")
         val planTaskToday = dump().contains("Exercise for 30 minutes")
-        visitTab("Tasks")
+        visitTab("Planner")
         if (dump().contains("Exercise for 30 minutes") != planTaskToday) {
-            throw AssertionError("Today and Tasks disagree about today's tasks. Today: " + dump())
+            throw AssertionError("Home and Planner disagree about today's tasks. Today: " + dump())
         }
         for (entry in moreEntries) {
             openMore(entry)
@@ -121,9 +126,9 @@ class LiveAppE2ETest {
         challengesAndCycle()
         premium(s.getProperty("founder"))
         leaderboardAndReports()
-        visitTab("Today")
-        // Today reloads when you come back to it: the task done and the points earned elsewhere show.
-        waitForScreen("10 | Points", "Today didn't pick up the points")
+        visitTab("Home")
+        // Home reloads when you come back to it: the task done and the points earned elsewhere show.
+        waitForScreen("Points | 10", "Home didn't pick up the points")
         settingsAndSignOut()
         // 7. Signing back in on the same phone.
         tap("I already have an account")
@@ -132,7 +137,7 @@ class LiveAppE2ETest {
         tap("Sign in")
         try {
             compose.waitUntil(45_000) {
-                all("More").fetchSemanticsNodes().isNotEmpty() || all("This is a new device", true).fetchSemanticsNodes().isNotEmpty()
+                all("Profile").fetchSemanticsNodes().isNotEmpty() || all("This is a new device", true).fetchSemanticsNodes().isNotEmpty()
             }
         } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
             throw AssertionError("Signing back in didn't finish: " + dump(), timeout)
@@ -141,21 +146,21 @@ class LiveAppE2ETest {
             type("6-digit code", "424242")
             tap("Continue")
         }
-        waitFor("More", timeoutMs = 45_000)
-        visitTab("Today")
+        waitFor("Profile", timeoutMs = 45_000)
+        visitTab("Home")
         // The account, plan and points are all still there after signing back in.
-        waitForScreen("10 | Points", "Data missing after signing back in")
-        openMore("Premium")
+        waitForScreen("Points | 10", "Data missing after signing back in")
+        openMore("Ascend Premium")
         if (!dump().contains("Lifetime Premium")) throw AssertionError("Premium missing after signing back in: " + dump())
     }
 
     private val moreEntries = listOf(
         "Routines", "Goals", "Reports", "Challenges", "Leaderboard", "Screen time",
-        "Attention training", "Break the Cycle", "Plan", "Premium", "Settings",
+        "Attention training", "Break the Cycle", "Plan", "Ascend Premium", "Redeem code", "Settings",
     )
 
     private fun openMore(entry: String) {
-        visitTab("More")
+        visitTab("Profile")
         tapClickable(entry)
         settle()
         checkpoint(entry)
@@ -181,7 +186,7 @@ class LiveAppE2ETest {
     }
 
     private fun tasks() {
-        visitTab("Tasks")
+        visitTab("Planner")
         tapClickable("New task")
         type("Title", "Call the dentist")
         tapClickable("Add task")
@@ -230,7 +235,7 @@ class LiveAppE2ETest {
 
     private fun focus() {
         visitTab("Focus")
-        tapClickable("5 min")
+        tapClickable("5m")
         tapClickable("Start 5 min")
         settle()
         checkpoint("focus running")
@@ -265,7 +270,7 @@ class LiveAppE2ETest {
     }
 
     private fun premium(code: String) {
-        openMore("Premium")
+        openMore("Ascend Premium")
         tapClickable("Redeem code")
         type("Code", code)
         tapClickable("Redeem")
@@ -296,6 +301,9 @@ class LiveAppE2ETest {
         settle()
         checkpoint("exported")
         assertNoError("Export")
+        back()
+        visitTab("Profile")
+        checkpoint("profile")
         tapClickable("Sign out")
         compose.onAllNodes(androidx.compose.ui.test.hasText("Sign out") and androidx.compose.ui.test.hasClickAction()).let { buttons ->
             buttons[buttons.fetchSemanticsNodes().size - 1].performClick()
@@ -343,41 +351,51 @@ class LiveAppE2ETest {
     private fun visitTab(tab: String) {
         tapClickable(tab)
         settle()
-        if (tab != "More") {
+        if (tab != "Profile") {
             checkpoint(tab)
             assertNoError(tab)
         }
     }
 
+    private var shots = 0
+
+    /** Prints what's on screen, and with -Pascend.screenshots also saves it as a PNG. */
     private fun checkpoint(name: String) {
         compose.waitForIdle()
         println("E2E[$name]: " + dump())
+        val dir = System.getProperty("ascend.screenshots") ?: return
+        runCatching {
+            val bitmap = compose.onAllNodes(androidx.compose.ui.test.isRoot())[0].captureToImage().asAndroidBitmap()
+            java.io.File(dir).mkdirs()
+            val file = "e2e-%02d-%s.png".format(++shots, name.lowercase().replace(Regex("[^a-z0-9]+"), "-"))
+            java.io.File(dir, file).outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 
     /** Every onboarding section, the way a person fills it in. */
     private fun onboarding() {
-        waitFor("About you")
+        waitFor("About you"); checkpoint("about you")
         type("What should we call you?", "Tess")
         tap("18-24")
         tap("Continue")
         waitFor("Sleep"); checkpoint("sleep")
         tap("Continue")
-        waitFor("Fixed commitments")
+        waitFor("Fixed commitments"); checkpoint("fixed commitments")
         tap("Continue")
-        waitFor("Goals")
+        waitFor("Goals"); checkpoint("goals question")
         tap("Fitness")
         tap("Continue")
-        waitFor("Free time")
+        waitFor("Free time"); checkpoint("free time")
         tap("Continue")
-        waitFor("Activities")
+        waitFor("Activities"); checkpoint("activities")
         tap("Exercise")
         tap("Continue")
-        waitFor("Routine style")
+        waitFor("Routine style"); checkpoint("routine style")
         tap("Continue")
-        waitFor("What gets in the way")
+        waitFor("What gets in the way"); checkpoint("what gets in the way")
         tap("Keeping focus")
         tap("Continue")
-        waitFor("Reminders")
+        waitFor("Reminders"); checkpoint("reminders")
         tap("Continue")
         waitFor("Check your answers"); checkpoint("review")
         tap("Generate my plan")

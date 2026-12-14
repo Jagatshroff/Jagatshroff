@@ -14,7 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import app.ascend.designsystem.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -165,7 +165,7 @@ fun CycleScreen(onBack: () -> Unit, vm: CycleViewModel = hiltViewModel()) {
     var urge by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
-    ScreenFrame("Break the Cycle", onBack = onBack, snackbar = snackbar) {
+    ScreenFrame("Break the Cycle", onBack = onBack, snackbar = snackbar, subtitle = "Private, at your own pace") {
         item {
             InfoNotice(
                 "This space is private. It isn't part of your reports, the leaderboard or challenges, and what you write is encrypted. " +

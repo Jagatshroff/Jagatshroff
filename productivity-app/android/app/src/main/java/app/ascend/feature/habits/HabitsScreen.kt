@@ -1,5 +1,14 @@
 package app.ascend.feature.habits
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.ascend.core.util.plural
+import app.ascend.designsystem.AscendColors
+import app.ascend.designsystem.MonoLabelStyle
+import app.ascend.designsystem.SectionHeader
+import app.ascend.designsystem.StatTile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import app.ascend.designsystem.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,7 +70,8 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
     ScreenFrame(
         title = "Habits",
         snackbar = snackbar,
-        floatingAction = { AddButton("New habit", onClick = { creating = true }) },
+        subtitle = "Consistency builds momentum",
+        actions = { AddButton("New habit", onClick = { creating = true }) },
     ) {
         if (ui.loading) item { LoadingBlock() }
         ui.error?.let { item { ErrorNotice(it, onRetry = { vm.load() }) } }
@@ -76,6 +86,42 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
                 )
             }
         }
+        if (active.isNotEmpty()) {
+            val summaries = active.mapNotNull { it.last30Days }
+            val done = summaries.sumOf { it.done }
+            val scheduled = summaries.sumOf { it.scheduled }
+            val leader = active.filter { it.last30Days?.streakUnit == "day" }.maxByOrNull { it.last30Days!!.currentStreak }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatTile(
+                        "30-day rate",
+                        if (scheduled == 0) "—" else "${(done * 100 / scheduled)}%",
+                        Modifier.weight(1f),
+                        detail = "$done of $scheduled check-ins",
+                        accent = MaterialTheme.colorScheme.secondary,
+                    )
+                    val streak = leader?.last30Days?.currentStreak ?: 0
+                    StatTile(
+                        "Active streak",
+                        plural(streak, "day", "days"),
+                        Modifier.weight(1f),
+                        detail = leader?.takeIf { streak > 0 }?.name ?: "Starts with a check-in",
+                        accent = AscendColors.amber,
+                    )
+                }
+            }
+            val scheduledToday = active.filter { (it.today?.state ?: "not_scheduled") != "not_scheduled" }
+            item {
+                SectionHeader("Today") {
+                    Text(
+                        "${scheduledToday.count { it.today?.state == "done" }} / ${scheduledToday.size} completed",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        items(active, key = { it.id }) { HabitCard(it, vm, onDelete = { deleting = it }) }
         // The longest daily run right now, shown as this week's seven squares.
         val best = active.mapNotNull { it.last30Days }.filter { it.streakUnit == "day" }.maxOfOrNull { it.currentStreak }
         if (best != null) {
@@ -86,7 +132,6 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
                 }
             }
         }
-        items(active, key = { it.id }) { HabitCard(it, vm, onDelete = { deleting = it }) }
         if (paused.isNotEmpty()) {
             item { SectionLabel("Paused") }
             items(paused, key = { it.id }) { HabitCard(it, vm, onDelete = { deleting = it }) }
@@ -112,10 +157,22 @@ private fun HabitCard(h: Habit, vm: HabitsViewModel, onDelete: () -> Unit) {
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val fraction = when (state) { "done" -> 1f; "partial" -> (logged / h.targetValue).toFloat().coerceIn(0f, 1f); else -> 0f }
-            ProgressRing(fraction, size = 44.dp, stroke = 5.dp, label = "${h.name}: ${stateLabel(state)}")
+            if (state == "done") {
+                Icon(Icons.Filled.CheckCircle, contentDescription = "${h.name}: ${stateLabel(state)}", tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(26.dp))
+            } else {
+                ProgressRing(fraction, size = 24.dp, stroke = 2.dp, label = "${h.name}: ${stateLabel(state)}")
+            }
             Column(Modifier.weight(1f)) {
                 Text(h.name, style = MaterialTheme.typography.titleMedium)
                 Text(scheduleText(h), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            h.last30Days?.takeIf { it.currentStreak > 0 && h.status == "active" }?.let {
+                Text(
+                    "${it.currentStreak}${if (it.streakUnit == "day") "d" else "w"}",
+                    style = MonoLabelStyle,
+                    color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.semantics { contentDescription = "${plural(it.currentStreak, it.streakUnit, it.streakUnit + "s")} in a row" },
+                )
             }
             var open by remember { mutableStateOf(false) }
             IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "More for ${h.name}") }
@@ -127,12 +184,11 @@ private fun HabitCard(h: Habit, vm: HabitsViewModel, onDelete: () -> Unit) {
             }
         }
         Text(habitProgressText(h), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        h.last30Days?.takeIf { it.streakUnit == "day" && h.status == "active" }?.let { SevenDayStreak(it.currentStreak, compact = true) }
         if (h.status == "active" && state != "not_scheduled") {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 when {
                     state == "done" || state == "skipped" -> {
-                        Text(stateLabel(state), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                        Text(stateLabel(state), style = MaterialTheme.typography.labelLarge, color = if (state == "done") MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(start = 4.dp))
                         TextButton(onClick = { vm.clear(h) }) { Text("Undo") }
                     }
                     h.measurement == "binary" -> {

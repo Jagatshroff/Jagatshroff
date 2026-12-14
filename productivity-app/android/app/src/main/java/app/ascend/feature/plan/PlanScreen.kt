@@ -50,7 +50,7 @@ fun PlanScreen(firstPlan: Boolean, onApproved: () -> Unit, onBack: (() -> Unit)?
     LaunchedEffect(Unit) { vm.load(generateIfMissing = firstPlan) }
     var confirmRegenerate by rememberSaveable { mutableStateOf(false) }
 
-    ScreenFrame(title = if (firstPlan) "Your plan" else "Plan", onBack = onBack) {
+    ScreenFrame(title = if (firstPlan) "Your plan" else "Plan", onBack = onBack, subtitle = "Built from your answers. Edit anything.") {
         when {
             ui.loading -> item { LoadingBlock() }
             ui.generating -> item {

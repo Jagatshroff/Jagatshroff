@@ -41,7 +41,7 @@ private enum class Exercise(val title: String, val body: String) {
 fun AttentionScreen(onBack: () -> Unit, onStartFocus: () -> Unit) {
     var exercise by rememberSaveable { mutableStateOf<Exercise?>(null) }
     var minutes by rememberSaveable { mutableIntStateOf(3) }
-    ScreenFrame("Attention training", onBack = onBack) {
+    ScreenFrame("Attention training", onBack = onBack, subtitle = "Short drills to steady your focus") {
         item {
             Text(
                 "Attention is like a muscle: short, regular practice helps more than long, rare sessions. These exercises stay on your phone.",

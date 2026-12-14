@@ -19,7 +19,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import app.ascend.designsystem.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -111,7 +111,8 @@ fun GoalsScreen(onBack: () -> Unit, vm: GoalsViewModel = hiltViewModel()) {
 
     ScreenFrame(
         "Goals", onBack = onBack, snackbar = snackbar,
-        floatingAction = { AddButton("New goal", onClick = { creating = true }) },
+        subtitle = "Long-term milestones and linked habits",
+        actions = { AddButton("New goal", onClick = { creating = true }) },
     ) {
         if (ui.loading) item { LoadingBlock() }
         ui.error?.let { item { ErrorNotice(it, onRetry = { vm.load() }) } }

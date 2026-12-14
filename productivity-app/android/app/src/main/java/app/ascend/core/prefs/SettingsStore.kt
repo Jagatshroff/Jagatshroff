@@ -21,7 +21,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     private val themeKey = stringPreferencesKey("theme")
 
     val theme: Flow<ThemeMode> = context.settings.data.map { prefs ->
-        runCatching { ThemeMode.valueOf(prefs[themeKey] ?: "System") }.getOrDefault(ThemeMode.System)
+        runCatching { ThemeMode.valueOf(prefs[themeKey] ?: "Dark") }.getOrDefault(ThemeMode.Dark)
     }
 
     suspend fun setTheme(mode: ThemeMode) {

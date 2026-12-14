@@ -1,5 +1,10 @@
 package app.ascend.feature.onboarding
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.ui.text.style.TextAlign
+import app.ascend.designsystem.HeaderButton
+import app.ascend.designsystem.ProgressBar
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,8 +32,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
+import app.ascend.designsystem.OutlinedTextField
+import app.ascend.designsystem.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,28 +75,50 @@ fun OnboardingScreen(onFinished: () -> Unit, onSignOut: () -> Unit, vm: Onboardi
             QuietButton("Sign out", onSignOut)
         }
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-        LinearProgressIndicator(
-            progress = { ui.progress },
-            modifier = Modifier.fillMaxWidth().semantics { stateDescription = "Step ${ui.position + 1} of ${Section.entries.size + 1}" },
-        )
+    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // As designed: back on the left, "Step 3 of 10" in the middle, skip on the right, then the bar.
+        val steps = Section.entries.size + 1
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(96.dp)) {
+                    if (ui.position > 0) HeaderButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", vm::back)
+                }
+                Text(
+                    "Step ${ui.position + 1} of $steps",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+                Box(Modifier.width(96.dp), contentAlignment = Alignment.CenterEnd) {
+                    if (ui.section?.required == false) QuietButton("Skip", vm::skip, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            ProgressBar(
+                ui.progress,
+                Modifier.semantics { stateDescription = "Step ${ui.position + 1} of $steps" },
+                color = if (ui.section == null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                height = 4.dp,
+            )
+        }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 20.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 val section = ui.section
                 item {
                     Text(
-                        if (section == null) "Review" else "${section.letter} · ${if (section.required) "Required" else "Optional"}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
                         section?.title ?: "Check your answers",
                         style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                    )
+                    Text(
+                        if (section == null) "Nothing is saved as a plan until you confirm. Every answer stays editable."
+                        else if (section.required) "Required · Private to your account" else "Optional · Skip anything you'd rather not answer",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 when (section) {
@@ -110,16 +137,8 @@ fun OnboardingScreen(onFinished: () -> Unit, onSignOut: () -> Unit, vm: Onboardi
             }
         }
         if (ui.section != null) {
-            HorizontalDivider()
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (ui.section != Section.Profile) QuietButton("Back", vm::back)
-                Spacer(Modifier.weight(1f))
-                if (ui.section?.required == false) QuietButton("Skip", vm::skip)
-                PrimaryButton("Continue", vm::next, loading = ui.saving)
+            Box(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                PrimaryButton("Continue", vm::next, Modifier.fillMaxWidth(), loading = ui.saving)
             }
         }
     }

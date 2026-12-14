@@ -20,12 +20,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import app.ascend.designsystem.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -116,7 +117,7 @@ fun PremiumScreen(onBack: () -> Unit, onRedeem: () -> Unit, vm: PremiumViewModel
     val state by vm.state.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
     val status = (state as? PremiumState.Known)?.status
-    ScreenFrame("Premium", onBack = onBack) {
+    ScreenFrame("Premium", onBack = onBack, subtitle = "Your plan and access") {
         item { StatusCard(status, ui.checking && status == null) }
         ui.error?.let { item { ErrorNotice(it, onRetry = { vm.refresh() }) } }
         if (!state.isLifetime) {
@@ -148,7 +149,11 @@ private fun StatusCard(status: PremiumStatus?, checking: Boolean) {
                 ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (status?.hasPremium == true) Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondary)
+                if (status?.hasPremium == true) {
+                    Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondary)
+                } else {
+                    Icon(Icons.Outlined.WorkspacePremium, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
             }
             Column(Modifier.weight(1f)) {
                 Text(
@@ -210,7 +215,7 @@ fun RedeemCodeScreen(onBack: () -> Unit, onDone: () -> Unit, vm: RedeemViewModel
         }
     }
 
-    ScreenFrame("Redeem Premium Code", onBack = onBack) {
+    ScreenFrame("Redeem code", onBack = onBack, subtitle = "Add Premium to this account") {
         item {
             AnimatedContent(stage is RedeemStage.Done, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "redeem") { done ->
                 if (done) {

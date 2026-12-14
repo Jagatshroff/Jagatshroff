@@ -48,7 +48,7 @@ class RootViewModel @Inject constructor(
 ) : ViewModel() {
     private val _state = MutableStateFlow<RootState>(RootState.Loading)
     val state: StateFlow<RootState> = _state.asStateFlow()
-    val theme: StateFlow<ThemeMode> = settings.theme.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.System)
+    val theme: StateFlow<ThemeMode> = settings.theme.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.Dark)
 
     init {
         focus.resumeIfNeeded(afterRestart = false)

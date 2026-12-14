@@ -25,7 +25,7 @@ A native Android app for planning realistic days, keeping routines and habits, f
 - Settings: theme, reminders, leaderboard visibility, data export (JSON), account deletion.
 - Premium status from the server, and a one-time founder code that gives lifetime Premium, redeemed atomically on the API. See [PREMIUM](docs/PREMIUM.md).
 - About Ascend (Settings → About Ascend) is a React Native screen built with Expo and embedded in the native app.
-- Design: black, white and one orange accent, after Apple's interface principles, with a seven-day streak strip that gives each day its own shade.
+- Design: dark first, from the Stitch design system (purple accent, mint progress, Inter and JetBrains Mono). See [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
 
 What is not built yet is listed in [PRODUCT_SPECIFICATION](docs/PRODUCT_SPECIFICATION.md#not-yet-built).
 

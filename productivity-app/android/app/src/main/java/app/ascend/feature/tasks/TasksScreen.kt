@@ -1,5 +1,15 @@
 package app.ascend.feature.tasks
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.ascend.designsystem.ChoiceBox
+import app.ascend.designsystem.NumericStyle
+import app.ascend.designsystem.QuietButton
+import app.ascend.designsystem.SectionHeader
 import app.ascend.core.util.plural
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import app.ascend.designsystem.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ascend.core.data.TaskInstanceEntity
 import app.ascend.core.util.Dates
 import app.ascend.designsystem.AddButton
+import app.ascend.designsystem.HeaderButton
 import app.ascend.designsystem.DateDialog
 import app.ascend.designsystem.DaysPicker
 import app.ascend.designsystem.EmptyState
@@ -78,15 +89,11 @@ fun TasksScreen(onStartFocus: (String, String) -> Unit, vm: TasksViewModel = hil
     )
 
     ScreenFrame(
-        title = "Tasks",
+        title = "Planner",
+        overline = Dates.brief(ui.date),
         snackbar = snackbar,
         actions = {
-            IconButton(onClick = { searching = !searching; if (!searching) vm.setFilters { copy(query = "") } }) {
-                Icon(Icons.Outlined.Search, contentDescription = if (searching) "Close search" else "Search tasks")
-            }
-            IconButton(onClick = { vm.refresh() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh") }
-        },
-        floatingAction = {
+            HeaderButton(Icons.Outlined.Search, if (searching) "Close search" else "Search tasks", onClick = { searching = !searching; if (!searching) vm.setFilters { copy(query = "") } })
             AddButton("New task", onClick = { editing = true })
         },
     ) {
@@ -105,13 +112,9 @@ fun TasksScreen(onStartFocus: (String, String) -> Unit, vm: TasksViewModel = hil
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PRIORITIES.forEach { (key, label) ->
-                    FilterChip(
-                        selected = key in ui.filters.priorities,
-                        onClick = { vm.setFilters { copy(priorities = if (key in priorities) priorities - key else priorities + key) } },
-                        label = { Text(label) },
-                    )
+                    ChoiceBox(label, key in ui.filters.priorities, onClick = { vm.setFilters { copy(priorities = if (key in priorities) priorities - key else priorities + key) } })
                 }
-                FilterChip(selected = ui.filters.hideDone, onClick = { vm.setFilters { copy(hideDone = !hideDone) } }, label = { Text("Hide done") })
+                ChoiceBox("Hide done", ui.filters.hideDone, onClick = { vm.setFilters { copy(hideDone = !hideDone) } })
             }
         }
         if (ui.pendingChanges > 0) item { InfoNotice("${plural(ui.pendingChanges, "change", "changes")} saved on this phone, waiting to sync.") }
@@ -127,6 +130,12 @@ fun TasksScreen(onStartFocus: (String, String) -> Unit, vm: TasksViewModel = hil
                 item { SectionLabel("From earlier days") }
                 items(ui.overdue, key = { "o-" + it.id }) { TaskRow(it, { vm.toggle(it) }, menu(it), showDate = true) }
                 item { SectionLabel(Dates.friendly(ui.date)) }
+            }
+            item {
+                SectionHeader("Tasks") {
+                    val left = ui.items.count { it.status == "pending" }
+                    Text(if (left == 0) "All done" else "$left remaining", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             if (ui.items.isEmpty()) {
                 item {
@@ -155,26 +164,41 @@ fun TasksScreen(onStartFocus: (String, String) -> Unit, vm: TasksViewModel = hil
     }
 }
 
+/**
+ * The week containing the selected day, Monday first, as seven equal boxes; the
+ * selected day is filled purple. Pick date and Today sit underneath.
+ */
 @Composable
 fun DateStrip(selected: LocalDate, onSelect: (LocalDate) -> Unit) {
     var picking by remember { mutableStateOf(false) }
-    val start = selected.minusDays(3)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        (0L..6L).map { start.plusDays(it) }.forEach { day ->
-            FilterChip(
-                selected = day == selected,
-                onClick = { onSelect(day) },
-                label = {
-                    Column(Modifier.width(36.dp).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(Dates.dayShort(day.dayOfWeek.value), style = MaterialTheme.typography.labelSmall)
-                        Text("${day.dayOfMonth}", style = MaterialTheme.typography.titleMedium)
+    val today = LocalDate.now()
+    val monday = selected.minusDays((selected.dayOfWeek.value - 1).toLong())
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (0L..6L).map { monday.plusDays(it) }.forEach { day ->
+                val on = day == selected
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp)
+                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(day) })
+                        .semantics { contentDescription = Dates.friendly(day) + if (day == today) ", today" else "" },
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                    border = if (on) null else BorderStroke(1.dp, if (day == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        val ink = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        Text(Dates.dayNarrow(day.dayOfWeek.value), style = MaterialTheme.typography.labelSmall, color = ink)
+                        Text("${day.dayOfMonth}", style = MaterialTheme.typography.titleMedium.merge(NumericStyle), color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
                     }
-                },
-                modifier = Modifier.heightIn(min = 56.dp),
-            )
+                }
+            }
         }
-        TextButton(onClick = { picking = true }) { Text("Pick date") }
-        if (selected != LocalDate.now()) TextButton(onClick = { onSelect(LocalDate.now()) }) { Text("Today") }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            QuietButton("Pick date", { picking = true })
+            if (selected != today) QuietButton("Today", { onSelect(today) })
+        }
     }
     if (picking) DateDialog(selected, onSelect, onDismiss = { picking = false })
 }

@@ -16,7 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import app.ascend.designsystem.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -114,7 +114,8 @@ fun RoutinesScreen(onBack: () -> Unit, vm: RoutinesViewModel = hiltViewModel()) 
         title = "Routines",
         onBack = onBack,
         snackbar = snackbar,
-        floatingAction = { AddButton("New routine", onClick = { newRoutine = true }) },
+        subtitle = "Structured sequences for key transitions",
+        actions = { AddButton("New routine", onClick = { newRoutine = true }) },
     ) {
         item { DateStrip(ui.date, vm::select) }
         if (ui.loading) item { LoadingBlock() }

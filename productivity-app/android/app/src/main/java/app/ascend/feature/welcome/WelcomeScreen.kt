@@ -24,49 +24,42 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.ascend.designsystem.PrimaryButton
-import app.ascend.designsystem.QuietButton
-
-private val points = listOf(
-    "A daily plan built around your school, work and sleep — not a template.",
-    "Tasks, routines and habits that forgive a missed day.",
-    "A focus timer that can keep chosen apps closed until it ends.",
-    "Weekly reports that only say what your data actually shows.",
-)
+import app.ascend.designsystem.SecondaryButton
+import app.ascend.designsystem.AscendWordmark
+import app.ascend.designsystem.GrowthIllustration
 
 @Composable
 fun WelcomeScreen(onGetStarted: () -> Unit, onSignIn: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 32.dp),
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
-            Text("Ascend", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(48.dp))
+            AscendWordmark()
+            Spacer(Modifier.height(40.dp))
+            GrowthIllustration()
+            Spacer(Modifier.height(40.dp))
             Text(
-                "Build the days you keep meaning to have.",
+                "Take control of your day.",
                 style = MaterialTheme.typography.displaySmall,
                 modifier = Modifier.semantics { heading() },
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             Text(
-                "Answer a few questions about your week. We'll draft a realistic plan you can edit, then help you follow it.",
+                "Build better habits. Protect your attention. Make consistent progress.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(32.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                points.forEach { point ->
-                    Row(verticalAlignment = Alignment.Top) {
-                        Surface(Modifier.padding(top = 8.dp).size(6.dp), shape = CircleShape, color = MaterialTheme.colorScheme.secondary) {}
-                        Spacer(Modifier.padding(start = 12.dp))
-                        Text(point, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Answer a few questions about your week and Ascend drafts a realistic plan you can edit.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(40.dp))
             PrimaryButton("Get started", onGetStarted, Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
-            QuietButton("I already have an account", onSignIn, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(12.dp))
+            SecondaryButton("I already have an account", onSignIn, Modifier.fillMaxWidth())
         }
     }
 }

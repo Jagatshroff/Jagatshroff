@@ -6,23 +6,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -35,14 +31,41 @@ import app.ascend.designsystem.ErrorNotice
 import app.ascend.designsystem.InfoNotice
 import app.ascend.designsystem.LoadingBlock
 import app.ascend.designsystem.Panel
-import app.ascend.designsystem.ProgressRing
 import app.ascend.designsystem.ScreenFrame
-import app.ascend.designsystem.SectionLabel
 import app.ascend.designsystem.Stat
 import app.ascend.feature.tasks.TaskMenu
 import app.ascend.feature.tasks.TaskRow
 import app.ascend.navigation.Routes
 import java.time.LocalTime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import app.ascend.core.data.TaskInstanceEntity
+import app.ascend.core.network.Dashboard
+import app.ascend.core.util.minutesLabel
+import app.ascend.designsystem.AscendColors
+import app.ascend.designsystem.GroupLabel
+import app.ascend.designsystem.HeaderButton
+import app.ascend.designsystem.ListGroup
+import app.ascend.designsystem.ListGroupScope
+import app.ascend.designsystem.NumericStyle
+import app.ascend.designsystem.PrimaryButton
+import app.ascend.designsystem.ProgressBar
+import app.ascend.designsystem.QuietButton
+import app.ascend.designsystem.SecondaryButton
+import app.ascend.designsystem.SectionHeader
+import app.ascend.designsystem.StatTile
+import kotlin.math.roundToInt
 
 @Composable
 fun TodayScreen(displayName: String?, onOpen: (String) -> Unit, onStartFocus: (String, String) -> Unit, vm: TodayViewModel = hiltViewModel()) {
@@ -56,48 +79,39 @@ fun TodayScreen(displayName: String?, onOpen: (String) -> Unit, onStartFocus: (S
     }
 
     ScreenFrame(
-        title = Dates.long(ui.date),
+        title = greeting(displayName),
+        overline = Dates.brief(ui.date),
+        subtitle = "Let's make today count.",
         snackbar = snackbar,
-        actions = { IconButton(onClick = { vm.refresh() }) { Icon(Icons.Outlined.Refresh, contentDescription = "Refresh") } },
+        actions = { HeaderButton(Icons.Outlined.Refresh, "Refresh", onClick = { vm.refresh() }) },
     ) {
-        item {
-            Text(greeting(displayName), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-        }
         if (ui.offline) item { InfoNotice("You're offline. Showing what's saved on this phone; changes will sync later.") }
         ui.error?.let { item { ErrorNotice(it, onRetry = { vm.refresh() }) } }
 
         ui.dashboard?.let { d ->
+            item { ProgressCard(d) }
+        }
+
+        val next = nextUp(ui.tasks)
+        next.firstOrNull()?.takeUnless { it.id.startsWith("local-") }?.let { first ->
+            item(key = "up-next") { UpNextCard(first, onStart = { onStartFocus(first.id, first.title) }) }
+        }
+
+        if (ui.activities.isNotEmpty()) {
             item {
-                Panel {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        val planned = d.tasks.planned + d.routines.scheduled + d.habits.scheduled
-                        val done = d.tasks.completed + d.routines.completed + d.habits.done
-                        ProgressRing(
-                            fraction = if (planned == 0) 0f else done / planned.toFloat(),
-                            size = 72.dp,
-                            label = "$done of $planned things done today",
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text(if (planned == 0) "A clear day" else "$done of $planned done", style = MaterialTheme.typography.titleLarge)
-                            Text(
-                                "Tasks ${d.tasks.completed}/${d.tasks.planned} · Routines ${d.routines.completed}/${d.routines.scheduled} · Habits ${d.habits.done}/${d.habits.scheduled}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    // Equal columns with short durations, so the three numbers never run together on narrow phones.
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Stat("Focus today", shortMinutes(d.focusMinutesToday), Modifier.weight(1f))
-                        Stat("This week", shortMinutes(d.focusMinutesThisWeek), Modifier.weight(1f))
-                        Stat("Points", "${d.points}", Modifier.weight(1f))
-                    }
+                SectionHeader("Today's schedule") {
+                    QuietButton("All routines", { onOpen(Routes.ROUTINES) })
+                }
+            }
+            item(key = "schedule") {
+                ListGroup {
+                    val upcoming = ui.activities.firstOrNull { it.statusOnDate == "pending" }
+                    ui.activities.forEach { a -> ActivityRow(a, isNext = a == upcoming, vm = vm) }
                 }
             }
         }
 
-        item { SectionLabel("Next up") }
-        val next = nextUp(ui.tasks)
+        item { SectionHeader("Next up") }
         if (next.isEmpty() && ui.loading && ui.tasks.isEmpty()) {
             // Don't claim "No tasks today" before today's tasks have loaded.
             item { LoadingBlock(Modifier.height(144.dp)) }
@@ -105,7 +119,7 @@ fun TodayScreen(displayName: String?, onOpen: (String) -> Unit, onStartFocus: (S
             item {
                 EmptyState(
                     if (ui.tasks.isEmpty()) "No tasks today" else "All tasks done",
-                    if (ui.tasks.isEmpty()) "Add one from the Tasks tab, or enjoy the space." else "Nice. Anything else can wait for tomorrow.",
+                    if (ui.tasks.isEmpty()) "Add one from the Planner tab, or enjoy the space." else "Nice. Anything else can wait for tomorrow.",
                 )
             }
         }
@@ -113,30 +127,100 @@ fun TodayScreen(displayName: String?, onOpen: (String) -> Unit, onStartFocus: (S
             TaskRow(task, onToggle = { vm.toggleTask(task) }, menu = TaskMenu(onFocus = { onStartFocus(task.id, task.title) }.takeUnless { task.id.startsWith("local-") }))
         }
 
-        if (ui.activities.isNotEmpty()) {
+        ui.dashboard?.let { d ->
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel("Routine", Modifier.weight(1f))
-                    TextButton(onClick = { onOpen(Routes.ROUTINES) }) { Text("All routines") }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatTile(
+                        "Focus", shortMinutes(d.focusMinutesToday), Modifier.weight(1f),
+                        detail = "${shortMinutes(d.focusMinutesThisWeek)} this week",
+                        icon = Icons.Outlined.Timer, iconTint = MaterialTheme.colorScheme.tertiary,
+                    )
+                    StatTile(
+                        "Points", "${d.points}", Modifier.weight(1f),
+                        detail = "From completed tasks",
+                        icon = Icons.Outlined.EmojiEvents, iconTint = AscendColors.amber,
+                    )
                 }
             }
-            items(ui.activities, key = { "a-" + it.id }) { ActivityRow(it, vm) }
         }
 
+        item { GroupLabel("Quick actions") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { onOpen(Routes.GOALS) }) { Text("Goals") }
-                TextButton(onClick = { onOpen(Routes.REPORTS) }) { Text("This week's report") }
+                SecondaryButton("Goals", { onOpen(Routes.GOALS) }, icon = Icons.Outlined.Flag, iconTint = MaterialTheme.colorScheme.primary)
+                SecondaryButton("This week's report", { onOpen(Routes.REPORTS) }, icon = Icons.Outlined.BarChart, iconTint = MaterialTheme.colorScheme.tertiary)
             }
         }
     }
 }
 
+/** "Today's progress": one figure, one bar, and the three counts behind it. */
 @Composable
-private fun ActivityRow(a: RoutineActivity, vm: TodayViewModel) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun ProgressCard(d: Dashboard) {
+    val planned = d.tasks.planned + d.routines.scheduled + d.habits.scheduled
+    val done = d.tasks.completed + d.routines.completed + d.habits.done
+    val fraction = if (planned == 0) 0f else done / planned.toFloat()
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Today's progress", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(
+                if (planned == 0) "A clear day" else "${(fraction * 100).roundToInt()}%",
+                style = MaterialTheme.typography.titleMedium.merge(NumericStyle),
+                color = MaterialTheme.colorScheme.secondary,
+            )
+        }
+        ProgressBar(fraction, Modifier.semantics { contentDescription = "$done of $planned things done today" })
+        // Equal columns, so the three numbers never run together on narrow phones.
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Stat("Tasks", "${d.tasks.completed} / ${d.tasks.planned}", Modifier.weight(1f))
+            Stat("Habits", "${d.habits.done} / ${d.habits.scheduled}", Modifier.weight(1f))
+            Stat("Routines", "${d.routines.completed} / ${d.routines.scheduled}", Modifier.weight(1f))
+        }
+    }
+}
+
+/** The next task, with one clear way to start on it. */
+@Composable
+private fun UpNextCard(task: TaskInstanceEntity, onStart: () -> Unit) {
+    Panel(elevated = true, padding = 20.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                listOfNotNull("Up next", task.startTime?.let { Dates.clock(it) }).joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.weight(1f),
+            )
+            task.estimatedMinutes?.let { Text(minutesLabel(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        Text(task.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        PrimaryButton("Start Focus Session", onStart, Modifier.fillMaxWidth().padding(top = 4.dp), icon = Icons.Outlined.PlayArrow)
+    }
+}
+
+@Composable
+private fun ListGroupScope.ActivityRow(a: RoutineActivity, isNext: Boolean, vm: TodayViewModel) {
+    val done = a.statusOnDate == "completed"
+    Row(highlight = isNext) {
+        Icon(
+            when (a.statusOnDate) {
+                "completed" -> Icons.Filled.CheckCircle
+                "skipped" -> Icons.Outlined.RemoveCircleOutline
+                else -> if (isNext) Icons.Outlined.Schedule else Icons.Outlined.Circle
+            },
+            contentDescription = null,
+            tint = when {
+                done -> MaterialTheme.colorScheme.secondary
+                isNext -> MaterialTheme.colorScheme.tertiary
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
         Column(Modifier.weight(1f)) {
-            Text(a.name, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                a.name,
+                style = if (isNext) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                textDecoration = if (done) TextDecoration.LineThrough else null,
+                color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            )
             Text(
                 "${Dates.clock(a.startTime)}–${Dates.clock(a.endTime)}" + when (a.statusOnDate) { "completed" -> " · done"; "skipped" -> " · skipped"; else -> "" },
                 style = MaterialTheme.typography.bodySmall,
@@ -145,10 +229,10 @@ private fun ActivityRow(a: RoutineActivity, vm: TodayViewModel) {
         }
         when (a.statusOnDate) {
             "pending" -> {
-                TextButton(onClick = { vm.logActivity(a, "skipped") }) { Text("Skip") }
-                TextButton(onClick = { vm.logActivity(a, "completed") }) { Text("Done") }
+                QuietButton("Skip", { vm.logActivity(a, "skipped") }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                QuietButton("Done", { vm.logActivity(a, "completed") })
             }
-            else -> TextButton(onClick = { vm.logActivity(a, null) }) { Text("Undo") }
+            else -> QuietButton("Undo", { vm.logActivity(a, null) })
         }
     }
 }

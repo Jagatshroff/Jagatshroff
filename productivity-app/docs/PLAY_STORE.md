@@ -58,7 +58,7 @@ backend, not code changes.
 
 - **Rule:** User Data policy, Account deletion requirement.
 - **Where:**
-  - In the app: More → Settings → Account → Delete my account…
+  - In the app: Profile → Settings → Account → Delete my account…
   - On the web: `GET /delete-account` (`backend/src/public/pages.ts`).
 - **Status:**
   - Fixed in code: deletion works in the app and the web page describes it.

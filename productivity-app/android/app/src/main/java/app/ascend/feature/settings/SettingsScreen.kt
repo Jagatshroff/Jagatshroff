@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import app.ascend.designsystem.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,7 +79,7 @@ class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
     private val _ui = MutableStateFlow(SettingsUi())
     val ui = _ui.asStateFlow()
-    val theme = settings.theme.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.System)
+    val theme = settings.theme.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.Dark)
     val pending = tasks.pendingChanges.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     private var exported: JsonElement? = null
@@ -169,7 +169,7 @@ fun SettingsScreen(onBack: () -> Unit, onSignedOut: () -> Unit, onOpenPremium: (
     var confirmSignOut by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
-    ScreenFrame("Settings", onBack = onBack, snackbar = snackbar) {
+    ScreenFrame("Settings", onBack = onBack, snackbar = snackbar, subtitle = "Appearance, reminders and your data") {
         item {
             SectionLabel("Appearance")
             SingleChoice(ThemeMode.entries, theme, { when (it) { ThemeMode.System -> "Match phone"; ThemeMode.Light -> "Light"; ThemeMode.Dark -> "Dark" } }, vm::setTheme)

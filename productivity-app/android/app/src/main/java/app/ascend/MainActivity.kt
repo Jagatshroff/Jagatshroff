@@ -4,13 +4,17 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ascend.designsystem.AscendTheme
+import app.ascend.designsystem.ThemeMode
 import app.ascend.navigation.AscendRoot
 import app.ascend.navigation.RootState
 import app.ascend.navigation.RootViewModel
@@ -30,6 +34,17 @@ class MainActivity : ComponentActivity() {
         requestedRoute.value = safeRoute(intent)
         setContent {
             val theme by root.theme.collectAsStateWithLifecycle()
+            val dark = when (theme) {
+                ThemeMode.Dark -> true
+                ThemeMode.Light -> false
+                ThemeMode.System -> isSystemInDarkTheme()
+            }
+            // Status and navigation bar icons follow the app's theme, not the phone's.
+            LaunchedEffect(dark) {
+                val transparent = android.graphics.Color.TRANSPARENT
+                val style = if (dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
             AscendTheme(theme) {
                 AscendRoot(root, requestedRoute.value, onRouteHandled = { requestedRoute.value = null })
             }

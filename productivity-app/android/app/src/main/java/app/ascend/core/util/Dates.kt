@@ -18,6 +18,8 @@ object Dates {
         today.minusDays(1) -> "Yesterday"
         else -> date.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault()))
     }
+    /** "Mon, Dec 14": the overline on Home and Planner. */
+    fun brief(date: LocalDate): String = date.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
     fun long(date: LocalDate): String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
     fun dayShort(isoDay: Int): String = DayOfWeek.of(isoDay).getDisplayName(TextStyle.SHORT, Locale.getDefault())
     fun dayNarrow(isoDay: Int): String = DayOfWeek.of(isoDay).getDisplayName(TextStyle.NARROW, Locale.getDefault())

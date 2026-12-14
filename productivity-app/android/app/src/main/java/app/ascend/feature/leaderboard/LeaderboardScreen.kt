@@ -104,7 +104,7 @@ fun LeaderboardScreen(onBack: () -> Unit, vm: LeaderboardViewModel = hiltViewMod
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
     var reporting by remember { mutableStateOf<LeaderboardEntry?>(null) }
-    ScreenFrame("Leaderboard", onBack = onBack, snackbar = snackbar) {
+    ScreenFrame("Leaderboard", onBack = onBack, snackbar = snackbar, subtitle = "Points from completed tasks") {
         item {
             Text(
                 "All time. Each completed task earns 10 points, counted once and checked by our server. Tied scores share a rank.",

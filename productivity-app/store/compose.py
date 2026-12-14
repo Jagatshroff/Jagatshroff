@@ -10,7 +10,7 @@ Writes, next to this file:
   tablet-7/   1920 x 1080 (16:9)
   icon-512.png, feature-graphic.png (1024 x 500, no alpha)
 
-Style follows the app: light first, one orange accent, an 8 pt grid, Inter.
+Style follows the app: dark first, one purple accent, a 4 pt grid, Inter.
 """
 import os
 import sys
@@ -19,17 +19,19 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 FONTS = "/usr/share/fonts/opentype/inter"
-ORANGE = (255, 106, 0)
+PURPLE = (139, 124, 255)
+MINT = (120, 230, 176)
+AMBER = (243, 188, 101)
 LIGHT = {"bg": (245, 245, 247), "title": (17, 17, 17), "sub": (110, 110, 115), "edge": (229, 229, 234)}
-DARK = {"bg": (0, 0, 0), "title": (245, 245, 247), "sub": (152, 152, 157), "edge": (44, 44, 46)}
+DARK = {"bg": (13, 17, 23), "title": (244, 246, 250), "sub": (166, 176, 192), "edge": (40, 50, 65)}
 
 SHOTS = [
     # (render name, title, accent word in title, subtitle, dark)
-    ("1-today", "Your day, planned.", "planned.", "Tasks, routines and habits in one view.", False),
-    ("2-habits", "Streaks you can see.", "see.", "Every day of the week at a glance.", False),
-    ("3-focus", "Protect your focus.", "focus.", "Pause the apps you choose until the session ends.", False),
-    ("4-reports", "See what works.", "works.", "Each week compared with the one before.", False),
-    ("5-goals", "Goals, step by step.", "step by step.", "Milestones and progress, updated in a tap.", False),
+    ("1-today", "Your day, planned.", "planned.", "Tasks, routines and habits in one view.", True),
+    ("2-habits", "Streaks you can see.", "see.", "Every day of the week at a glance.", True),
+    ("3-focus", "Protect your focus.", "focus.", "Pause the apps you choose until the session ends.", True),
+    ("4-reports", "See what works.", "works.", "Each week compared with the one before.", True),
+    ("5-goals", "Goals, step by step.", "step by step.", "Milestones and progress, updated in a tap.", True),
     ("6-leaderboard", "Friendly competition.", "competition.", "Leave the leaderboard any time in Settings.", True),
 ]
 
@@ -47,7 +49,7 @@ def rounded(img, radius):
 
 
 def title_line(draw, xy, text, accent, f, colour, anchor="la"):
-    """Draws a title with its accent words in orange."""
+    """Draws a title with its accent words in purple."""
     head = text[: len(text) - len(accent)] if text.endswith(accent) else text
     tail = accent if text.endswith(accent) else ""
     x, y = xy
@@ -55,7 +57,7 @@ def title_line(draw, xy, text, accent, f, colour, anchor="la"):
         width = draw.textlength(head + tail, font=f)
         x -= width / 2
     draw.text((x, y), head, font=f, fill=colour)
-    draw.text((x + draw.textlength(head, font=f), y), tail, font=f, fill=ORANGE)
+    draw.text((x + draw.textlength(head, font=f), y), tail, font=f, fill=PURPLE)
 
 
 def device(screen, width, radius, palette):
@@ -97,15 +99,15 @@ def tablet(src, name, title, accent, sub, dark):
 
 
 def feature_graphic(src):
-    canvas = Image.new("RGB", (1024, 500), (0, 0, 0))
+    canvas = Image.new("RGB", (1024, 500), DARK["bg"])
     d = ImageDraw.Draw(canvas)
     icon = Image.open(os.path.join(src, "store-icon-512.png")).convert("RGBA").resize((168, 168), Image.LANCZOS)
     canvas.paste(rounded(icon, 40), (88, 104), rounded(icon, 40))
-    d.text((296, 104), "Ascend", font=font("InterDisplay-Bold.otf", 104), fill=(245, 245, 247))
-    d.text((300, 232), "Plan the day. Keep the streak.", font=font("Inter-Medium.otf", 36), fill=(152, 152, 157))
-    d.text((300, 276), "Protect your focus.", font=font("Inter-Medium.otf", 36), fill=ORANGE)
-    # The seven-day streak, as the app draws it: greys for the early days, black, then orange.
-    shades = [(229, 229, 234), (199, 199, 204), (142, 142, 147), (245, 245, 247), (255, 196, 150), (255, 150, 72), ORANGE]
+    d.text((296, 104), "Ascend", font=font("InterDisplay-Bold.otf", 104), fill=DARK["title"])
+    d.text((300, 232), "Plan the day. Keep the streak.", font=font("Inter-Medium.otf", 36), fill=DARK["sub"])
+    d.text((300, 276), "Protect your focus.", font=font("Inter-Medium.otf", 36), fill=PURPLE)
+    # The seven-day streak, as the app draws it in dark mode: deepening mint, then amber for a full week.
+    shades = [(28, 58, 48), (36, 84, 67), (47, 112, 88), (74, 157, 123), (95, 196, 150), MINT, AMBER]
     x, y, w, h, gap = 88, 368, 116, 36, 12
     for i, colour in enumerate(shades):
         d.rounded_rectangle((x + i * (w + gap), y, x + i * (w + gap) + w, y + h), 10, fill=colour)

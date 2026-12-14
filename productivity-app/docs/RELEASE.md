@@ -19,8 +19,9 @@ The release files are deliberately not a shippable release: Ascend has no hosted
 
 - Backend: typecheck and 200 tests (15 files, including the 72-test security suite) pass against PostgreSQL 16; `npm audit` finds 0 vulnerabilities.
 - Android: 85 unit and Robolectric tests pass (the live end-to-end run is skipped unless asked for); lint has 0 errors.
-- Live end-to-end run (14 December): the real app signed in to the Clerk development instance as a test user and used every feature against a local API. It passed; see [TESTING](TESTING.md#live-end-to-end-run).
-- The release APK and AAB build with R8 and resource shrinking: APK 65 MB, AAB 34 MB, debug APK 158 MB.
+- Live end-to-end run (14 December, repeated after the redesign): the real app signed in to the Clerk development instance as a test user and used every feature against a local API. It passed; see [TESTING](TESTING.md#live-end-to-end-run).
+- Design: these builds have the Stitch redesign (dark first, five tabs: Home, Planner, Habits, Focus, Profile). See [DESIGN_SYSTEM](DESIGN_SYSTEM.md).
+- The release APK and AAB build with R8 and resource shrinking: APK 66 MB, AAB 35 MB, debug APK 159 MB. The bundled Inter and JetBrains Mono fonts add about 0.8 MB.
 - Package names and versions checked with `aapt2`; the debug APK's signature verified with `apksigner`.
 - The unpacked APKs and AAB were searched for Clerk secret keys, private keys, founder-code patterns and server variable names: none found. The only Clerk value inside is the publishable key, which is public by design.
 

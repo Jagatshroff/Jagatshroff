@@ -15,7 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import app.ascend.designsystem.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +60,20 @@ import app.ascend.focus.ActiveFocus
 import app.ascend.focus.FocusMode
 import app.ascend.focus.formatClock
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.style.TextAlign
+import app.ascend.designsystem.ChoiceChips
+import app.ascend.designsystem.OptionCard
+import app.ascend.designsystem.SectionHeader
+import app.ascend.designsystem.Tag
+import app.ascend.designsystem.TimerStyle
 
 @Composable
 fun FocusScreen(taskInstanceId: String?, taskTitle: String?, vm: FocusViewModel = hiltViewModel()) {
@@ -68,7 +82,14 @@ fun FocusScreen(taskInstanceId: String?, taskTitle: String?, vm: FocusViewModel 
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshPermissions() }
 
-    ScreenFrame("Focus", snackbar = snackbar) {
+    val stats by vm.stats.collectAsStateWithLifecycle()
+    val todayMinutes = stats?.perDay?.firstOrNull { it.date == java.time.LocalDate.now().toString() }?.minutes
+    ScreenFrame(
+        "Focus",
+        subtitle = "Protect your attention",
+        snackbar = snackbar,
+        actions = { if (todayMinutes != null && todayMinutes > 0) Tag("${minutesLabel(todayMinutes)} today", color = MaterialTheme.colorScheme.tertiary) },
+    ) {
         val s = session
         when {
             s != null && s.isRunning -> running(s, vm)
@@ -83,29 +104,28 @@ private fun LazyListScope.running(s: ActiveFocus, vm: FocusViewModel) {
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
         LaunchedEffect(s.clientSessionId) { while (true) { now = System.currentTimeMillis(); delay(1_000) } }
         val remaining = s.remainingSeconds(now)
-        Panel {
-            Text(s.focusMode.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            s.taskTitle?.let { Text(it, style = MaterialTheme.typography.titleLarge) }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                ProgressRing(
+        Panel(padding = 20.dp) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(s.focusMode.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+                s.taskTitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
+                TimerRing(
                     fraction = 1f - remaining / s.plannedSeconds.toFloat(),
-                    size = 120.dp, stroke = 10.dp,
                     label = "${remaining / 60} minutes left",
-                )
-                Column {
+                ) {
                     Text(
                         formatClock(remaining),
-                        style = MaterialTheme.typography.displaySmall.merge(NumericStyle),
+                        style = TimerStyle,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                    Text("of ${minutesLabel(s.plannedSeconds / 60)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("of ${minutesLabel(s.plannedSeconds / 60)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }
-            if (s.blockedPackages.isNotEmpty()) {
-                Text(
-                    "${plural(s.blockedPackages.size, "app", "apps")} paused · ${plural(s.blockedAttempts, "attempt", "attempts")} to open them",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (s.blockedPackages.isNotEmpty()) {
+                    Text(
+                        "${plural(s.blockedPackages.size, "app", "apps")} paused · ${plural(s.blockedAttempts, "attempt", "attempts")} to open them",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -134,7 +154,7 @@ private fun LazyListScope.running(s: ActiveFocus, vm: FocusViewModel) {
             }
             if (s.focusMode.strict) {
                 var confirmEmergency by remember { mutableStateOf(false) }
-                QuietButton("Emergency: stop now", { confirmEmergency = true }, Modifier.fillMaxWidth())
+                QuietButton("Emergency: stop now", { confirmEmergency = true }, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error)
                 if (confirmEmergency) {
                     AlertDialog(
                         onDismissRequest = { confirmEmergency = false },
@@ -198,38 +218,69 @@ private fun LazyListScope.setup(taskInstanceId: String?, taskTitle: String?, vm:
         LaunchedEffect(taskInstanceId) { if (taskInstanceId != null) vm.edit { copy(mode = FocusMode.TaskLock) } }
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            taskTitle?.let { Panel { Text("Focusing on", style = MaterialTheme.typography.labelLarge); Text(it, style = MaterialTheme.typography.titleLarge) } }
-            SectionLabel("Mode")
-            SingleChoice(modes, setup.mode, { it.label }, { m -> vm.edit { copy(mode = m) } })
-            Text(modeDescription(setup.mode), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-            SectionLabel("Length")
-            SingleChoice(ActiveFocus.PRESET_MINUTES + listOf(-1), if (custom) -1 else setup.minutes, { if (it == -1) "Custom" else "$it min" }, { m ->
-                if (m == -1) custom = true else { custom = false; vm.edit { copy(minutes = m) } }
-            })
-            if (custom) Stepper("Minutes", setup.minutes, { m -> vm.edit { copy(minutes = m) } }, ActiveFocus.MIN_MINUTES..ActiveFocus.MAX_MINUTES, step = 5)
-
-            SectionLabel("Apps to pause")
-            Text(
-                if (setup.blocked.isEmpty()) "None chosen." else setup.blocked.joinToString { vm.label(it) },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            QuietButton(if (setup.blocked.isEmpty()) "Choose apps" else "Change apps", { vm.loadApps(); pickingApps = true })
-            if (setup.blocked.isNotEmpty() && !p.usageAccess) {
-                InfoNotice("To pause apps, allow Usage access for Ascend. It only tells us which app is open; we never see what's inside it.")
-                QuietButton("Open usage access settings", { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) })
-            } else if (setup.blocked.isNotEmpty() && !p.overlay) {
-                InfoNotice("Also allow \"display over other apps\" so the focus screen can appear over a paused app.")
-                QuietButton("Allow display over other apps", {
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
-                })
+            // The timer card: what you're about to do, how long, and one button to start.
+            Panel(padding = 20.dp) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Ready to begin", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+                    Text(
+                        taskTitle ?: setup.mode.label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    TimerRing(fraction = 0f, label = "${minutesLabel(setup.minutes)} session") {
+                        Text(formatClock(setup.minutes * 60), style = TimerStyle)
+                        Text(setup.mode.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    ChoiceChips(
+                        ActiveFocus.PRESET_MINUTES + listOf(-1),
+                        setOf(if (custom) -1 else setup.minutes),
+                        { if (it == -1) "Custom" else "${it}m" },
+                        { m -> if (m == -1) custom = true else { custom = false; vm.edit { copy(minutes = m) } } },
+                    )
+                    if (custom) Stepper("Minutes", setup.minutes, { m -> vm.edit { copy(minutes = m) } }, ActiveFocus.MIN_MINUTES..ActiveFocus.MAX_MINUTES, step = 5)
+                    PrimaryButton(
+                        "Start ${minutesLabel(setup.minutes)}",
+                        { vm.start(taskInstanceId, taskTitle) },
+                        Modifier.fillMaxWidth().padding(top = 4.dp),
+                        icon = Icons.Outlined.PlayArrow,
+                    )
+                }
             }
-            Text(
-                "Phone calls, emergency services, settings and your home screen are never paused.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            PrimaryButton("Start ${minutesLabel(setup.minutes)}", { vm.start(taskInstanceId, taskTitle) }, Modifier.fillMaxWidth())
+
+            SectionHeader("Mode")
+            modes.forEach { m ->
+                OptionCard(m.label, selected = setup.mode == m, onClick = { vm.edit { copy(mode = m) } }, detail = modeDescription(m))
+            }
+
+            Panel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Apps to pause", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (setup.blocked.isEmpty()) "None chosen" else setup.blocked.joinToString { vm.label(it) },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    QuietButton(if (setup.blocked.isEmpty()) "Choose apps" else "Change apps", { vm.loadApps(); pickingApps = true })
+                }
+                if (setup.blocked.isNotEmpty() && !p.usageAccess) {
+                    InfoNotice("To pause apps, allow Usage access for Ascend. It only tells us which app is open; we never see what's inside it.")
+                    QuietButton("Open usage access settings", { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) })
+                } else if (setup.blocked.isNotEmpty() && !p.overlay) {
+                    InfoNotice("Also allow \"display over other apps\" so the focus screen can appear over a paused app.")
+                    QuietButton("Allow display over other apps", {
+                        context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
+                    })
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(
+                    "Phone calls, emergency services, settings and your home screen are never paused.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         if (pickingApps) AppPicker(vm, onDismiss = { pickingApps = false })
     }
@@ -241,11 +292,11 @@ private fun StatsPanel(vm: FocusViewModel) {
     val stats by vm.stats.collectAsStateWithLifecycle()
     val s = stats ?: return
     Panel {
-        SectionLabel("Last 7 days")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Stat("Focused", minutesLabel(s.focusMinutes))
-            Stat("Sessions", "${s.sessions}")
-            Stat("Finished", percent(s.completionRate))
+        Text("Last 7 days", style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Stat("Focused", minutesLabel(s.focusMinutes), Modifier.weight(1f), accent = MaterialTheme.colorScheme.tertiary)
+            Stat("Sessions", "${s.sessions}", Modifier.weight(1f))
+            Stat("Finished", percent(s.completionRate), Modifier.weight(1f), accent = MaterialTheme.colorScheme.secondary)
         }
         if (s.perDay.isNotEmpty()) {
             BarChart(s.perDay.map { app.ascend.core.util.Dates.dayNarrow(java.time.LocalDate.parse(it.date).dayOfWeek.value) to it.minutes.toFloat() }, unit = "min")
@@ -284,6 +335,16 @@ private fun AppPicker(vm: FocusViewModel, onDismiss: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
     )
+}
+
+/** The large timer dial: a hairline track, a blue arc for time spent, and the clock in the middle. */
+@Composable
+private fun TimerRing(fraction: Float, label: String, content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.padding(vertical = 8.dp).size(216.dp), contentAlignment = Alignment.Center) {
+        Surface(Modifier.matchParentSize(), shape = CircleShape, color = MaterialTheme.colorScheme.background) {}
+        ProgressRing(fraction, size = 216.dp, stroke = 4.dp, label = label, color = MaterialTheme.colorScheme.tertiary)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, content = content)
+    }
 }
 
 private fun modeDescription(mode: FocusMode) = when (mode) {

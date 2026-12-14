@@ -71,7 +71,7 @@ fun ChallengesScreen(onBack: () -> Unit, vm: ChallengesViewModel = hiltViewModel
     val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
-    ScreenFrame("Challenges", onBack = onBack, snackbar = snackbar) {
+    ScreenFrame("Challenges", onBack = onBack, snackbar = snackbar, subtitle = "Optional goals built on what you log") {
         item {
             Text(
                 "Optional. Progress comes from what you already log, so there's nothing extra to track. Leaving a challenge has no penalty.",

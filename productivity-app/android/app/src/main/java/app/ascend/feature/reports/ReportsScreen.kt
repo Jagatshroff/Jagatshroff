@@ -33,7 +33,7 @@ import app.ascend.designsystem.LoadingBlock
 import app.ascend.designsystem.Panel
 import app.ascend.designsystem.ScreenFrame
 import app.ascend.designsystem.SectionLabel
-import app.ascend.designsystem.SingleChoice
+import app.ascend.designsystem.SegmentedTabs
 import app.ascend.designsystem.Stat
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -85,8 +85,8 @@ fun changeText(now: Double?, before: Double?): String? {
 @Composable
 fun ReportsScreen(onBack: () -> Unit, vm: ReportsViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    ScreenFrame("Reports", onBack = onBack) {
-        item { SingleChoice(listOf("week", "month"), ui.period, { if (it == "week") "Week" else "Month" }, vm::setPeriod) }
+    ScreenFrame("Reports", onBack = onBack, subtitle = "How your weeks and months went") {
+        item { SegmentedTabs(listOf("week", "month"), ui.period, { if (it == "week") "Week" else "Month" }, vm::setPeriod) }
         val r = ui.report
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {

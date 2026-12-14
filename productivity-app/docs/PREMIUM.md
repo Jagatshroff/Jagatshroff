@@ -80,6 +80,6 @@ The API role can't read `redemption_codes` or `premium_audit_events`, can't inse
 
 ## In the app
 
-Settings → Premium (also under More) shows the server's answer: Ascend Free, Premium monthly or yearly with its date, or Lifetime Premium with a Founder label. **Redeem code** opens **Redeem Premium Code**: a masked field (with a show toggle), no autocorrect, and a Redeem button that's enabled once something code-like is typed. The field is cleared the moment the code is sent, whatever the outcome. Success shows "Founder Lifetime Premium activated. Your Ascend Premium access is permanent." with a confirm haptic; a rejection shows the server's message with a reject haptic.
+Settings → Premium (also Profile → Ascend Premium) shows the server's answer: Ascend Free, Premium monthly or yearly with its date, or Lifetime Premium with a Founder label. **Redeem code** opens the **Redeem code** screen: a masked field (with a show toggle), no autocorrect, and a Redeem button that's enabled once something code-like is typed. The field is cleared the moment the code is sent, whatever the outcome. Success shows "Founder Lifetime Premium activated. Your Ascend Premium access is permanent." with a confirm haptic; a rejection shows the server's message with a reject haptic.
 
 Status is fetched on launch, after sign-in, after a redemption and when the app returns to the foreground. It is held in memory only and cleared on sign-out. If a check fails, the last answer from the server is kept; if there never was one, the app shows Free.

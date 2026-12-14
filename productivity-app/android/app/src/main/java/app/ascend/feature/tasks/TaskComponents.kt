@@ -6,11 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import app.ascend.designsystem.AscendColors
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -38,9 +39,9 @@ import app.ascend.core.util.minutesLabel
 @Composable
 fun priorityColor(priority: String): Color = when (priority) {
     "critical" -> MaterialTheme.colorScheme.error
-    "high" -> MaterialTheme.colorScheme.secondary
-    "medium" -> MaterialTheme.colorScheme.primary
-    else -> MaterialTheme.colorScheme.outline
+    "high" -> AscendColors.amber
+    "medium" -> MaterialTheme.colorScheme.onSurfaceVariant
+    else -> AscendColors.textMuted
 }
 
 data class TaskMenu(
@@ -56,14 +57,26 @@ data class TaskMenu(
 fun TaskRow(task: TaskInstanceEntity, onToggle: () -> Unit, menu: TaskMenu, modifier: Modifier = Modifier, showDate: Boolean = false) {
     val done = task.status == "completed"
     val skipped = task.status == "skipped"
+    // Each task is its own card, as in the designs: a square check, the title, then its details.
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 56.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 4.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             checked = done,
             onCheckedChange = { onToggle() },
             enabled = !skipped,
+            colors = CheckboxDefaults.colors(
+                checkedColor = MaterialTheme.colorScheme.secondary,
+                checkmarkColor = MaterialTheme.colorScheme.onSecondary,
+                uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
             modifier = Modifier.semantics { contentDescription = if (done) "Mark ${task.title} as not done" else "Mark ${task.title} as done" },
         )
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
@@ -75,10 +88,9 @@ fun TaskRow(task: TaskInstanceEntity, onToggle: () -> Unit, menu: TaskMenu, modi
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(Modifier.size(8.dp), shape = CircleShape, color = priorityColor(task.priority)) {}
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                PRIORITIES[task.priority]?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = priorityColor(task.priority)) }
                 val details = listOfNotNull(
-                    PRIORITIES[task.priority],
                     if (showDate) Dates.friendly(Dates.parse(task.date)) else null,
                     task.startTime?.let { Dates.clock(it) },
                     task.estimatedMinutes?.let { minutesLabel(it) },
@@ -86,7 +98,9 @@ fun TaskRow(task: TaskInstanceEntity, onToggle: () -> Unit, menu: TaskMenu, modi
                     "skipped".takeIf { skipped },
                     "waiting to sync".takeIf { task.pendingSync },
                 )
-                Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (details.isNotEmpty()) {
+                    Text("· " + details.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         var open by remember { mutableStateOf(false) }
@@ -101,6 +115,7 @@ fun TaskRow(task: TaskInstanceEntity, onToggle: () -> Unit, menu: TaskMenu, modi
             menu.onDuplicate?.let { a -> DropdownMenuItemCompat("Duplicate") { open = false; a() } }
             menu.onDelete?.let { a -> DropdownMenuItemCompat("Delete…") { open = false; a() } }
         }
+    }
     }
 }
 

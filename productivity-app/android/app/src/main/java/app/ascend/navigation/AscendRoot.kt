@@ -1,6 +1,13 @@
 package app.ascend.navigation
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -12,7 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ascend.designsystem.EmptyState
 import app.ascend.designsystem.ErrorNotice
-import app.ascend.designsystem.LoadingBlock
+import app.ascend.designsystem.AscendTile
+import app.ascend.designsystem.LoadingPill
 import app.ascend.designsystem.QuietButton
 import app.ascend.designsystem.ReadableColumn
 import app.ascend.feature.auth.AuthScreen
@@ -25,7 +33,7 @@ fun AscendRoot(root: RootViewModel, requestedRoute: String?, onRouteHandled: () 
     val state by root.state.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (val s = state) {
-            RootState.Loading -> LoadingBlock(Modifier.fillMaxSize())
+            RootState.Loading -> Splash()
             RootState.NotConfigured -> ReadableColumn {
                 EmptyState(
                     title = "Sign-in isn't set up in this build",
@@ -59,5 +67,19 @@ fun AscendRoot(root: RootViewModel, requestedRoute: String?, onRouteHandled: () 
                 onPlanChanged = root::refresh,
             )
         }
+    }
+}
+
+/** The Stitch splash: the app tile, the name and a small loading bar, while the session is restored. */
+@Composable
+private fun Splash() {
+    Column(
+        Modifier.fillMaxSize().semantics(mergeDescendants = true) { contentDescription = "Loading Ascend" },
+        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AscendTile(size = 88.dp)
+        Text("Ascend", style = MaterialTheme.typography.headlineMedium)
+        LoadingPill()
     }
 }

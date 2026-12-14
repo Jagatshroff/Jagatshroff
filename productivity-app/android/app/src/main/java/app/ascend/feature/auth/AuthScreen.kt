@@ -21,7 +21,7 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import app.ascend.designsystem.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ascend.designsystem.ErrorNotice
+import app.ascend.designsystem.AscendWordmark
+import app.ascend.designsystem.HeaderButton
+import androidx.compose.foundation.layout.Row
 import app.ascend.designsystem.InfoNotice
 import app.ascend.designsystem.PrimaryButton
 import app.ascend.designsystem.QuietButton
@@ -59,8 +62,10 @@ fun AuthScreen(startWithSignUp: Boolean, onBack: () -> Unit, vm: AuthViewModel =
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconButton(onClick = { if (ui.stage == AuthStage.Form) onBack() else vm.backToForm() }) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                HeaderButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", onClick = { if (ui.stage == AuthStage.Form) onBack() else vm.backToForm() })
+                Spacer(Modifier.weight(1f))
+                AscendWordmark()
             }
             val (title, subtitle) = heading(ui)
             Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })

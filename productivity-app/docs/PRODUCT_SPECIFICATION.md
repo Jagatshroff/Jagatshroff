@@ -31,7 +31,7 @@ Create, edit, duplicate, delete, reschedule ("move to…"), complete, undo, skip
 Morning/evening style routines with ordered timed activities. Log each activity done or skipped per day; add, edit, reorder, delete; completion rate over recent days.
 
 ### 7. Habits
-Types: yes/no, count (e.g. 8 glasses), duration (e.g. 20 minutes). Frequency: daily, chosen weekdays, or N times a week. Log done, partial or skipped for today and up to 30 days back. Day states distinguish **skipped** (the person chose to rest) from **missed** (no log on a scheduled day); neither is shown as failure. Streaks, 30-day rate, pause, resume, archive. A seven-day streak strip shows the current run on the Habits screen and on each daily habit: each day of the week has its own shade, from pale grey through black to orange on the seventh day, labelled "First day" to "Full week"; later weeks are counted ("Second day of week 2").
+Types: yes/no, count (e.g. 8 glasses), duration (e.g. 20 minutes). Frequency: daily, chosen weekdays, or N times a week. Log done, partial or skipped for today and up to 30 days back. Day states distinguish **skipped** (the person chose to rest) from **missed** (no log on a scheduled day); neither is shown as failure. Streaks, 30-day rate, pause, resume, archive. A seven-day streak strip shows the current run on the Habits screen and on each daily habit: each day of the week has its own shade, from a deep to a bright mint, then amber on the seventh day, labelled "First day" to "Full week"; later weeks are counted ("Second day of week 2").
 
 ### 8. Goals and milestones
 Categories (academic, fitness, personal development, career, financial, creative, reading, skill, other). Measured by milestones, a number (e.g. 12 books) or a percentage. Progress history, milestones with due dates, linked tasks.
@@ -61,11 +61,11 @@ Weekly and monthly: task, routine and habit completion, focus minutes and sessio
 Theme (match phone, light, dark), reminder switches, leaderboard visibility, reduce motion, export my data (JSON file), sign out (warns if unsynced changes would be lost), delete account (type DELETE to confirm).
 
 ### 17. Premium
-Settings → Premium (also under More) shows the plan the server reports: Ascend Free, Premium monthly or yearly, or Lifetime Premium. **Redeem Premium Code** takes the single founder code, which gives that one account permanent Premium. Nothing is locked behind Premium yet, and no paid plan is sold in this version. See [PREMIUM](PREMIUM.md).
+Settings → Premium (also Profile → Ascend Premium) shows the plan the server reports: Ascend Free, Premium monthly or yearly, or Lifetime Premium. **Redeem code** takes the single founder code, which gives that one account permanent Premium. Nothing is locked behind Premium yet, and no paid plan is sold in this version. See [PREMIUM](PREMIUM.md).
 
 ## Design
 
-Black, white and one orange accent, following Apple's interface principles: light first, type and spacing carry the hierarchy, cards on a soft grey canvas, an 8-point grid and 48 dp touch targets. Dark mode is true black with dimmed surfaces rather than an inverted palette. Orange marks progress and completion (the seventh streak day, the Premium check), never decoration. Buttons scale slightly when pressed and give a light haptic tick; confirmations and rejections have their own haptics; motion is spring-based and turns off with Reduce motion.
+Dark first, from the Stitch design system in [DESIGN_SYSTEM](DESIGN_SYSTEM.md): a deep navy canvas with layered surfaces, one purple accent for actions, mint for progress and completion, blue for focus and amber for streaks and points. Inter for text, JetBrains Mono for timers, a 4-point grid and 48 dp touch targets. Light and Match phone are in Settings. The five tabs are Home, Planner, Habits, Focus and Profile. Buttons scale slightly when pressed and give a light haptic tick; confirmations and rejections have their own haptics; motion is spring-based and turns off with Reduce motion.
 
 ## Rules worth knowing
 

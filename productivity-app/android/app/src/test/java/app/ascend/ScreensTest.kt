@@ -61,7 +61,7 @@ class ScreensTest {
     @Test @Config(qualifiers = "w411dp-h891dp")
     fun welcomeOnPhone() {
         val (started, _) = welcome(ThemeMode.Light)
-        compose.onNodeWithText("Build the days you keep meaning to have.").assertIsDisplayed()
+        compose.onNodeWithText("Take control of your day.").assertIsDisplayed()
         snapshot("welcome-phone-light")
         compose.onNodeWithText("Get started").performClick()
         assertTrue(started())
@@ -110,7 +110,7 @@ class ScreensTest {
     fun redeemScreenStartsEmptyAndDisabled() {
         val vm = RedeemViewModel(PremiumRepository(mockk<AscendApi>()))
         framed(ThemeMode.Light) { RedeemCodeScreen(onBack = {}, onDone = {}, vm = vm) }
-        compose.onNodeWithText("Redeem Premium Code").assertIsDisplayed()
+        compose.onNodeWithText("Add Premium to this account").assertIsDisplayed()
         snapshot("redeem-light")
     }
 
