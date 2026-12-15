@@ -2,7 +2,6 @@ package app.ascend.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.ascend.BuildConfig
 import app.ascend.core.auth.AuthRepository
 import app.ascend.core.auth.AuthState
 import app.ascend.core.auth.SessionCleaner
@@ -12,6 +11,7 @@ import app.ascend.core.network.apiCall
 import app.ascend.core.network.failure
 import app.ascend.core.prefs.SettingsStore
 import app.ascend.core.billing.BillingRepository
+import app.ascend.core.network.ServerAddress
 import app.ascend.core.premium.PremiumRepository
 import app.ascend.core.reminders.ReminderScheduler
 import app.ascend.designsystem.ThemeMode
@@ -46,6 +46,7 @@ class RootViewModel @Inject constructor(
     private val reminders: ReminderScheduler,
     private val premium: PremiumRepository,
     private val billing: BillingRepository,
+    val server: ServerAddress,
     focus: FocusController,
 ) : ViewModel() {
     private val _state = MutableStateFlow<RootState>(RootState.Loading)
@@ -108,6 +109,9 @@ class RootViewModel @Inject constructor(
         if (_state.value is RootState.Ready) viewModelScope.launch { premium.refresh() }
     }
 
+    /** Test builds: points the app at another server and tries again. */
+    fun useServer(input: String): Result<String> = server.set(input).onSuccess { refresh() }
+
     fun signOut() {
         viewModelScope.launch {
             cleaner.clear()
@@ -120,12 +124,24 @@ class RootViewModel @Inject constructor(
          * Shown when the first load after signing in can't reach the API. Debug builds say which
          * address they use: the default only exists inside the Android emulator.
          */
-        fun unreachableMessage(debug: Boolean = BuildConfig.DEBUG, baseUrl: String = BuildConfig.API_BASE_URL): String {
-            val base = "You're signed in, but we couldn't reach the Ascend server. Check your connection and try again."
-            if (!debug) return base
-            val emulatorOnly = baseUrl.contains("10.0.2.2")
-            return base + " This test build connects to $baseUrl" +
-                if (emulatorOnly) ", which only works in the Android emulator on the computer running the backend. See docs/TESTING.md to use a phone." else "."
+        fun unreachableMessage(): String =
+            "You're signed in, but Ascend couldn't reach its server, so your plan and onboarding can't load. " +
+                "Check your internet connection and try again."
+
+        /**
+         * Test builds only: which server the build is using and what to do about it. The
+         * built-in default (10.0.2.2) only exists inside the Android emulator.
+         */
+        fun serverHelp(address: String): String = when {
+            address.contains("10.0.2.2") ->
+                "This test build looks for the server at $address. That address only exists inside the Android emulator, " +
+                    "so on a phone it never connects. Run the Ascend backend on a computer on the same Wi-Fi and enter " +
+                    "that computer's address below, for example http://192.168.1.20:8080."
+            address.contains("localhost") || address.contains("127.0.0.1") ->
+                "This test build looks for the server at $address, which on a phone means the phone itself. " +
+                    "Connect the phone by USB and run adb reverse tcp:8080 tcp:8080, or enter your computer's Wi-Fi address below."
+            else -> "This test build looks for the server at $address. Check that the backend is running there " +
+                "and that the phone is on the same network."
         }
 
         fun route(me: Me): RootState = when {

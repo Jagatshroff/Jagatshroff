@@ -1,5 +1,6 @@
 package app.ascend.feature.tasks
 
+import app.ascend.core.util.Dates
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.ascend.core.data.TaskInstanceEntity
@@ -153,7 +154,7 @@ class TasksViewModel @Inject constructor(private val repo: TaskRepository) : Vie
     }
 
     fun skip(task: TaskInstanceEntity) = act(repo.let { { it.skip(task.id) } }, "Skipped. Skipping doesn't count against you.")
-    fun reschedule(task: TaskInstanceEntity, to: LocalDate) = act({ repo.reschedule(task.id, to.toString()) }, "Moved to ${to}.")
+    fun reschedule(task: TaskInstanceEntity, to: LocalDate) = act({ repo.reschedule(task.id, to.toString()) }, "Moved to ${Dates.friendly(to).let { if (it in setOf("Today", "Tomorrow", "Yesterday")) it.lowercase() else it }}.")
     fun duplicate(task: TaskInstanceEntity) = act({ repo.duplicate(task.taskId) }, "Duplicated.")
     fun delete(task: TaskInstanceEntity) = act({ repo.delete(task.taskId, task.id) }, "Deleted.")
 

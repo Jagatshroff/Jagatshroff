@@ -31,10 +31,10 @@ Recorded on the 4-CPU development container, API and PostgreSQL on the same mach
 
 This shows one API process handles this mix with headroom. It doesn't prove 50,000 users: that needs a run against production-like infrastructure with realistic traffic. See the scaling notes in [ARCHITECTURE](ARCHITECTURE.md).
 
-### Android (`android/app/src/test`, JUnit + Robolectric): 105 tests in 13 classes, all passing (one is the live run below, skipped unless asked for)
+### Android (`android/app/src/test`, JUnit + Robolectric): 111 tests in 13 classes, all passing (the two live runs below are skipped unless asked for)
 
 - `FocusSessionTest`: remaining and elapsed time across restarts, finishing capped at the end time, saving and reading a session, blocked-attempt debounce, which packages are blocked, the strict early-exit wait, the clock format.
-- `SyncAndAuthTest`: outbox retry/drop decisions (including 401), sign-in step handling.
+- `SyncAndAuthTest`: outbox retry/drop decisions (including 401), sign-in step handling, the "can't reach the server" wording, and the test-build server address: it's normalised, bad addresses are refused, only requests to Ascend's own server are redirected (Clerk isn't), and a release build ignores any stored address.
 - `FeatureLogicTest`: task filters and sorting, task and habit draft validation, completion and ineligible-points wording matching the API's reasons, report change text, reminder timing.
 - `OnboardingTest` and `OnboardingViewModelTest`: section checks, encoding, resume, skip and save.
 - `TaskDaoTest`: Room queries on an in-memory database.
@@ -42,9 +42,9 @@ This shows one API process handles this mix with headroom. It doesn't prove 50,0
 - `BillingTest` (18 tests, Google Play replaced by `FakeBillingGateway`): plans and prices come from Google Play for the server's product; no plans when the server has no billing; a purchase counts only after the server confirms it, with the account's obfuscated id; a second tap doesn't open a second sheet; cancel, pending, Play errors and launch failures change nothing and are explained; an unreachable server keeps the purchase for **Try again**; a 503 is retryable; another account's purchase is refused; "already owned" restores instead; restore reports restored, none, another account, ended, offline, unavailable, pending and Play down; other products are ignored; launch resends only unacknowledged paid purchases; sign-out forgets the configuration; the status wording follows the server's state (lifetime wins); billing periods in words.
 - `SocialSignInTest`: Continue with Google and Continue with Apple appear only when Clerk has them on, in light and dark; a tap passes the right provider; closing the provider page shows no error; a new account without a name is asked for one (and an empty name isn't sent); provider errors are shown; only consent and a first name are filled in automatically.
 - `IntentSafetyTest`: the launcher activity ignores routes outside its allow-list.
-- `LiveAppE2ETest`: the live end-to-end run described below. Skipped in normal runs.
+- `LiveAppE2ETest`: the two live end-to-end runs described below. Skipped in normal runs.
 - `StoreScreenshotsTest`: renders Today, Habits, Focus, Reports, Goals, Leaderboard and Premium with their real view models over a mocked API, at phone and tablet sizes, and draws the launcher icon; these are the Play Store screenshots (see `store/README.md`). Two more renders check the Premium screen for someone without Premium (plans with Google Play's prices, Subscribe, Restore) and for a yearly subscriber (renewal date, Manage subscription, no Subscribe); their `check-` images aren't for the store.
-- `ScreensTest`: renders the welcome screen at phone and tablet widths in light and dark, the seven-day streak in light and dark, and the Redeem Premium Code screen; can save PNGs for review.
+- `ScreensTest`: renders the welcome screen at phone and tablet widths in light and dark, the seven-day streak in light and dark, the Redeem Premium Code screen, and the "Can't reach the Ascend server" screen (with the address field in a test build, without it in a release build); can save PNGs for review.
 
 ```bash
 cd android
@@ -64,9 +64,9 @@ Lint: 0 errors. The remaining warnings are style suggestions (KTX helpers, param
 3. **Every screen.** It opens every tab and every screen under Profile, and checks none shows an error.
 4. **Every feature:**
    - adds a task and completes it (+10 points);
-   - moves a planned task to tomorrow;
+   - adds a second task and moves it to tomorrow;
    - adds a habit and marks it done;
-   - logs a routine activity;
+   - logs a routine activity (on the latest day this week that has one, since the plan only uses some weekdays);
    - ticks a goal milestone;
    - starts and ends a focus session;
    - joins a challenge;
@@ -93,6 +93,14 @@ Put them in a properties file outside the repository (`email=`, `password=`, `fo
 
 Add `-Pascend.screenshots` to save a picture of each step (61 of them, `e2e-01-welcome.png` to `e2e-61-ascend-premium.png`) in `app/build/screenshots/`. They are the quickest way to check the whole app after a design change.
 
+**A phone that can't reach the built-in server.** A second test, `phoneThatCannotReachTheBuiltInServer`, replays what happens on a real phone with a debug build: the app is built with its default `http://10.0.2.2:8080/`, which doesn't exist outside the emulator. A new account signs in, the app shows "Can't reach the Ascend server" and explains why, refuses a malformed address, then takes the real one and goes on to onboarding, the first plan and Profile. It runs instead of the full run when you pass the address to type in:
+
+```bash
+./gradlew :app:testDebugUnitTest --tests app.ascend.LiveAppE2ETest -Pascend.e2e=/path/outside/repo/e2e.properties -Pascend.e2e.server=http://127.0.0.1:8080/
+```
+
+On 15 December both passed against a fresh database with no server errors.
+
 On 14 December it passed in about three minutes, and again after Google Play billing was added. Getting it to pass found and fixed these bugs:
 
 - **Password sign-in on a new phone** ended on a "two-step verification" dead end. This was the error seen after logging in. Clerk's new-device check is now handled.
@@ -103,6 +111,8 @@ On 14 December it passed in about three minutes, and again after Google Play bil
 - **Today didn't refresh** after changes made elsewhere, and said "No tasks today" while it was still loading.
 - **The leaderboard** showed "#1 of 0" before any points.
 - **The "New task", "New habit", "New goal" and "New routine" buttons** had no label for TalkBack.
+- **On a Tuesday** the run failed: the plan puts exercise on Monday, Wednesday and Friday, so there was no planned task or routine to act on. The app was right; the test now adds its own task and logs the routine on an earlier day.
+- **"Moved to 2026-12-16."** showed a raw date after moving a task. It now says "Moved to tomorrow." or "Moved to Wed 16 Dec.".
 - **Wording:** the plan summary contradicted the free-time line, the review page showed raw keys ("moderate, mixed blocks"), and a few counts read "1 days" or "time(s)".
 
 ### Google Play billing
@@ -127,10 +137,13 @@ To test real purchases:
 
 ### Trying a debug build on a phone
 
-A debug build talks to `http://10.0.2.2:8080/`, which only exists inside the Android emulator, where it means "the computer running the emulator". On a real phone, sign-in works, because Clerk is on the internet, but the app then can't reach the API and says so. To use a phone, pick one:
+A debug build talks to `http://10.0.2.2:8080/`, which only exists inside the Android emulator, where it means "the computer running the emulator". On a real phone, sign-in works, because Clerk is on the internet, but the app then can't reach the Ascend API, so onboarding and everything after it can't load. The app shows "Can't reach the Ascend server" with **Try again** and **Sign out**. In a debug build that screen also has a **Server address** field, so you can point the installed app at another server without rebuilding. To use a phone, pick one:
 
-- **USB, no deployment.** Run the backend on your computer, connect the phone, run `adb reverse tcp:8080 tcp:8080`, and build with `-Pascend.apiBaseUrl=http://localhost:8080/`. Debug builds allow plain HTTP to `localhost` only.
-- **A deployed API.** Deploy the backend over HTTPS (see [DEPLOYMENT](DEPLOYMENT.md)) and build with `-Pascend.apiBaseUrl=https://your-api/`.
+- **Wi-Fi, no rebuild.** Run the backend on a computer (`docker compose up --build`, or `npm run dev` in `backend/`; it listens on all addresses, port 8080). Put the phone on the same Wi-Fi, find the computer's local address (for example `192.168.1.20`; `ipconfig` on Windows, `ipconfig getifaddr en0` on a Mac, `hostname -I` on Linux), and on the phone type `http://192.168.1.20:8080` into **Server address** and tap **Use this address**. The firewall on the computer has to allow port 8080. The address is remembered until you clear the field.
+- **USB.** Connect the phone, run `adb reverse tcp:8080 tcp:8080`, and enter `http://localhost:8080` in the same field (or build with `-Pascend.apiBaseUrl=http://localhost:8080/`).
+- **A deployed API.** Deploy the backend over HTTPS (see [DEPLOYMENT](DEPLOYMENT.md)) and build with `-Pascend.apiBaseUrl=https://your-api/`, or type its address into the field.
+
+Debug builds allow plain HTTP so the Wi-Fi option works. Release builds don't: they use HTTPS only, have no address field and ignore any stored address.
 
 ### Local stack
 

@@ -3,6 +3,8 @@ package app.ascend.navigation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.contentDescription
@@ -18,10 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ascend.designsystem.EmptyState
-import app.ascend.designsystem.ErrorNotice
 import app.ascend.designsystem.AscendTile
 import app.ascend.designsystem.LoadingPill
-import app.ascend.designsystem.QuietButton
 import app.ascend.designsystem.ReadableColumn
 import app.ascend.feature.auth.AuthScreen
 import app.ascend.feature.onboarding.OnboardingScreen
@@ -34,17 +34,20 @@ fun AscendRoot(root: RootViewModel, requestedRoute: String?, onRouteHandled: () 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (val s = state) {
             RootState.Loading -> Splash()
-            RootState.NotConfigured -> ReadableColumn {
+            RootState.NotConfigured -> ReadableColumn(Modifier.safeDrawingPadding().padding(16.dp)) {
                 EmptyState(
                     title = "Sign-in isn't set up in this build",
                     body = "This copy of the app was built without a Clerk publishable key, so it can't sign anyone in. " +
                         "Rebuild it with ASCEND_CLERK_PUBLISHABLE_KEY set (see docs/AUTHENTICATION.md).",
                 )
             }
-            is RootState.Problem -> ReadableColumn {
-                ErrorNotice(s.message, onRetry = root::refresh)
-                QuietButton("Sign out", root::signOut)
-            }
+            is RootState.Problem -> ServerProblemScreen(
+                message = s.message,
+                serverAddress = root.server.takeIf { it.canChange }?.current,
+                onRetry = root::refresh,
+                onUseServer = root::useServer,
+                onSignOut = root::signOut,
+            )
             RootState.SignedOut -> {
                 var showAuth by rememberSaveable { mutableStateOf(false) }
                 var startWithSignUp by rememberSaveable { mutableStateOf(true) }

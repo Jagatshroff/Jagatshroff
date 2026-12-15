@@ -91,6 +91,9 @@ android {
             // Live end-to-end run against a real backend and Clerk test user (see docs/TESTING.md):
             // -Pascend.e2e=<path to a properties file outside the repo>. Skipped otherwise.
             (project.findProperty("ascend.e2e") as String?)?.let { test.systemProperty("ascend.e2e", it) }
+            // With -Pascend.e2e.server=<url> as well, the run replays a test build installed on a phone:
+            // the built-in address can't be reached, so the server address is entered in the app.
+            (project.findProperty("ascend.e2e.server") as String?)?.let { test.systemProperty("ascend.e2e.server", it) }
         }
     }
 }

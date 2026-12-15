@@ -77,10 +77,47 @@ class LiveAppE2ETest {
         compose.waitForIdle()
     }
 
+    /**
+     * A test build on a phone: its built-in server address (the emulator's 10.0.2.2) can't be
+     * reached. Signing in must end on a screen that says so, and entering the computer's
+     * address there must carry on into onboarding without reinstalling.
+     */
+    @Test
+    fun phoneThatCannotReachTheBuiltInServer() {
+        val s = settings
+        val server = System.getProperty("ascend.e2e.server")
+        assumeTrue("Phone replay not requested", s != null && server != null)
+        s!!
+        waitFor("Get started")
+        tap("I already have an account")
+        type("Email", s.getProperty("email"))
+        type("Password", s.getProperty("password"))
+        tap("Sign in")
+        waitFor("This is a new device", substring = true)
+        type("6-digit code", "424242")
+        tap("Continue")
+        waitFor("Can't reach the Ascend server", timeoutMs = 60_000)
+        checkpoint("server unreachable")
+        if (!dump().contains("only exists inside the Android emulator")) throw AssertionError("No explanation of the address: " + dump())
+        // A wrong address is refused on the spot.
+        type("Server address", "not a url ://")
+        tap("Use this address")
+        waitFor("Enter an address like", substring = true)
+        type("Server address", server!!)
+        tap("Use this address")
+        waitFor("About you", timeoutMs = 45_000)
+        checkpoint("onboarding after address")
+        onboarding()
+        waitFor("Approve plan", timeoutMs = 90_000)
+        tap("Approve plan")
+        waitFor("Profile", timeoutMs = 30_000)
+        checkpoint("home via entered address")
+    }
+
     @Test
     fun signInAndUseEveryFeature() {
         val s = settings
-        assumeTrue("Live E2E run not requested", s != null)
+        assumeTrue("Live E2E run not requested", s != null && System.getProperty("ascend.e2e.server") == null)
         s!!
         // 1. Opening the app: Clerk initialises and the welcome screen shows.
         waitFor("Get started")
@@ -198,10 +235,19 @@ class LiveAppE2ETest {
         checkpoint("task completed")
         assertNoError("Tasks after completing")
         if (dump().contains("waiting to sync")) throw AssertionError("Completing didn't reach the server: " + dump())
-        // A plan task: move it to tomorrow through its menu.
-        tapDescription("More for ", substring = true)
+        // A pending task moved to tomorrow through its menu. The test adds its own, because the
+        // plan only puts sessions on some weekdays, so today may have no plan task.
+        tapClickable("New task")
+        type("Title", "Book a haircut")
+        tapClickable("Add task")
+        waitFor("Book a haircut", timeoutMs = 15_000)
+        expectMessage("Task added.")
+        compose.waitUntil(15_000) { !dump().contains("waiting to sync") }
+        tapDescription("More for Book a haircut")
         tapClickable("Move to tomorrow")
+        expectMessage("Moved to")
         settle()
+        if (dump().contains("Book a haircut")) throw AssertionError("Task still shows today after moving: " + dump())
         checkpoint("task moved")
         assertNoError("Tasks after moving")
     }
@@ -220,6 +266,14 @@ class LiveAppE2ETest {
 
     private fun routinesAndGoals() {
         openMore("Routines")
+        // The plan's routine runs on some weekdays only. When today has none, log the latest
+        // earlier day of this week that does; days up to 30 back can still be logged.
+        val today = app.ascend.core.util.Dates.today()
+        var day = today
+        while (all("Done").fetchSemanticsNodes().isEmpty() && day.dayOfWeek != java.time.DayOfWeek.MONDAY) {
+            day = day.minusDays(1)
+            tapDescription(app.ascend.core.util.Dates.friendly(day, today))
+        }
         tapClickable("Done")
         settle()
         checkpoint("routine logged")

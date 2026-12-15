@@ -41,6 +41,7 @@
 - Export (`GET /v1/me/export`) returns everything stored, served with `Cache-Control: no-store`.
 - Deleting the account deletes the Clerk user and every row. A Clerk `user.deleted` webhook (signature checked) does the same if the account is removed in Clerk.
 - The Android app turns off backups, uses HTTPS only in release builds, keeps the Clerk session in the SDK's own storage, and clears its local database, sync queue and focus state on sign-out.
+- Debug builds (`app.ascend.debug`) allow plain HTTP and let the tester type a server address on the "Can't reach the Ascend server" screen, so a phone can use a backend on the same Wi-Fi. Over plain HTTP the Clerk session token can be read by anyone on that network, so use it only on a network you trust and with test accounts. Only requests to Ascend's own server are redirected; Clerk's are not. Release builds have no address field, ignore any stored address and use HTTPS only.
 - App usage data from Usage Access stays on the phone. Only package names chosen for a focus block list are sent.
 
 ## Abuse limits

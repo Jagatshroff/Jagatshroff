@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.ascend.designsystem.AscendTheme
 import app.ascend.designsystem.ThemeMode
@@ -112,6 +113,41 @@ class ScreensTest {
         framed(ThemeMode.Light) { RedeemCodeScreen(onBack = {}, onDone = {}, vm = vm) }
         compose.onNodeWithText("Add Premium to this account").assertIsDisplayed()
         snapshot("redeem-light")
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp")
+    fun serverProblemExplainsAndTakesAnAddress() {
+        var used: String? = null
+        framed(ThemeMode.Dark) {
+            app.ascend.navigation.ServerProblemScreen(
+                message = app.ascend.navigation.RootViewModel.unreachableMessage(),
+                serverAddress = "http://10.0.2.2:8080/",
+                onRetry = {},
+                onUseServer = { used = it; Result.success(it) },
+                onSignOut = {},
+            )
+        }
+        compose.onNodeWithText("Can't reach the Ascend server").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+        snapshot("server-problem-dark")
+        compose.onNodeWithText("Use this address").performScrollTo().performClick()
+        org.junit.Assert.assertEquals("http://10.0.2.2:8080/", used)
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp")
+    fun releaseServerProblemHasNoAddressField() {
+        framed(ThemeMode.Light) {
+            app.ascend.navigation.ServerProblemScreen(
+                message = app.ascend.navigation.RootViewModel.unreachableMessage(),
+                serverAddress = null,
+                onRetry = {},
+                onUseServer = { Result.success(it) },
+                onSignOut = {},
+            )
+        }
+        compose.onNodeWithText("Server address").assertDoesNotExist()
+        compose.onNodeWithText("Sign out").assertIsDisplayed()
+        snapshot("server-problem-release-light")
     }
 
     @Test fun addButtonsAreLabelledForScreenReaders() {

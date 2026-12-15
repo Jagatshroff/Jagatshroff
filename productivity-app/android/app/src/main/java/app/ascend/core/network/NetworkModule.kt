@@ -54,7 +54,9 @@ class TokenRefreshAuthenticator(private val auth: AuthRepository) : Authenticato
 object NetworkModule {
     @Provides
     @Singleton
-    fun okHttp(auth: AuthRepository): OkHttpClient = OkHttpClient.Builder()
+    fun okHttp(auth: AuthRepository, address: ServerAddress): OkHttpClient = OkHttpClient.Builder()
+        // Test builds only: the server address chosen on the phone (release builds ignore it).
+        .addInterceptor(ServerAddressInterceptor(address))
         .addInterceptor(AuthInterceptor(auth))
         .authenticator(TokenRefreshAuthenticator(auth))
         .connectTimeout(15, TimeUnit.SECONDS)
